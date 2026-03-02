@@ -16,7 +16,7 @@ function Login() {
           </h1>
 
           <h2 className="text-lg font-semibold text-gray-700 mb-6">
-            Login to your account
+            Login to your account.
           </h2>
 
           {/* Social Login */}
