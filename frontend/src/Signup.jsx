@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react'
 import { FcGoogle } from 'react-icons/fc'
 import { Link } from 'react-router-dom'
+import { GoogleLogin, GoogleOAuthProvider } from '@react-oauth/google'
 
 // Strip characters that could be used for XSS or injection attacks
 function sanitize(str) {
@@ -127,10 +128,29 @@ function Signup() {
           </h2>
 
           <div className="mb-6">
-            <button className="flex items-center justify-center gap-2 w-full border py-3 rounded-lg hover:bg-gray-100 transition">
-              <FcGoogle className="text-xl" />
-              <span className="text-sm font-medium">Sign up with Google</span>
-            </button>
+            
+              <GoogleOAuthProvider clientId="YOUR_GOOGLE_CLIENT_ID">
+  <GoogleLogin
+    onSuccess={async (credentialResponse) => {
+      const res = await fetch('http://localhost/backend/auth/google.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: credentialResponse.credential })
+      })
+      const data = await res.json()
+      if (data.success) {
+        localStorage.setItem('authToken', data.token)
+        localStorage.setItem('user', JSON.stringify(data.user))
+        setMessage('✅ Account created! Welcome, ' + data.user.name + '!')
+      } else {
+        setMessage('❌ Google sign up failed.')
+      }
+    }}
+    onError={() => setMessage('❌ Google sign up failed.')}
+  />
+</GoogleOAuthProvider>
+              
+            
           </div>
 
           <div className="text-center text-sm text-gray-400 mb-4">OR</div>

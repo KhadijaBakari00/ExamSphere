@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react'
 import { FcGoogle } from 'react-icons/fc'
 import { Link } from 'react-router-dom'
+import { GoogleLogin, GoogleOAuthProvider } from '@react-oauth/google'
 
 // Max failed attempts allowed before lockout
 const RATE_LIMIT_MAX = 5
@@ -172,9 +173,29 @@ function Login() {
             </h2>
 
             <div className="flex items-center gap-4 mb-6">
-              <button className="w-10 h-10 flex items-center justify-center rounded-full border hover:bg-gray-100 transition cursor-pointer">
-                <FcGoogle />
-              </button>
+              <GoogleOAuthProvider clientId="21150760737-8mtbr1rd3cmfrs5afthh3tv4qe5svl9k.apps.googleusercontent.com">
+  <GoogleLogin
+    onSuccess={async (credentialResponse) => {
+      const res = await fetch('http://localhost/backend/auth/google.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: credentialResponse.credential })
+      })
+      const data = await res.json()
+      if (data.success) {
+        clearAttempts()
+        localStorage.setItem('authToken', data.token)
+        localStorage.setItem('user', JSON.stringify(data.user))
+        setMessage('✅ Welcome, ' + data.user.name + '!')
+      } else {
+        setMessage('❌ Google sign in failed.')
+      }
+    }}
+    onError={() => setMessage('❌ Google sign in failed.')}
+  />
+</GoogleOAuthProvider>
+              
+            
             </div>
 
             <form className="space-y-5" onSubmit={handleSubmit} noValidate>
