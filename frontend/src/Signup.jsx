@@ -1,53 +1,90 @@
 import React, { useState, useRef } from 'react'
-import { FcGoogle } from 'react-icons/fc'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { GoogleLogin, GoogleOAuthProvider } from '@react-oauth/google'
 
+// ── Sanitization ─────────────────────────────────────────────
 // Strip characters that could be used for XSS or injection attacks
 function sanitize(str) {
   return str.replace(/[<>"'`]/g, '').trim()
 }
 
-// Validate email format using a standard RFC-safe regex
-function validateEmail(email) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)
+// ── CIU Email Validation ─────────────────────────────────────
+// Student  → 8 digits @ student.ciu.edu.tr  (e.g. 22201315@student.ciu.edu.tr)
+// Teacher  → name @ ciu.edu.tr              (e.g. gakdur@ciu.edu.tr)
+const STUDENT_EMAIL_RX = /^([0-9]{8})@student\.ciu\.edu\.tr$/i
+const TEACHER_EMAIL_RX = /^[a-z0-9._%+-]+@ciu\.edu\.tr$/i
+
+function detectRole(email) {
+  if (STUDENT_EMAIL_RX.test(email)) return 'student'
+  if (TEACHER_EMAIL_RX.test(email)) return 'teacher'
+  return null
 }
 
+// Auto-extract the 8-digit student number from the email prefix
+function extractStudentNumber(email) {
+  const match = email.match(STUDENT_EMAIL_RX)
+  return match ? match[1] : null
+}
+
+// ── Password Validation ───────────────────────────────────────
 // Enforce strong password rules: length, uppercase, and numeric character
 function validatePassword(password) {
-  if (password.length < 8) return 'At least 8 characters required.'
+  if (password.length < 8)     return 'At least 8 characters required.'
   if (!/[A-Z]/.test(password)) return 'Must include an uppercase letter.'
   if (!/[0-9]/.test(password)) return 'Must include a number.'
   return ''
 }
 
+// ── Component ─────────────────────────────────────────────────
 function Signup() {
-  const [form, setForm] = useState({ first_name: "", last_name: "", email: "", password: "", confirm_password: "" })
-  const [errors, setErrors] = useState({})
-  const [touched, setTouched] = useState({})
-  const [message, setMessage] = useState("")
-  const [loading, setLoading] = useState(false)
-  const [showPassword, setShowPassword] = useState(false)
-  const [showConfirm, setShowConfirm] = useState(false)
-  // Ref to prevent stale state updates from overlapping submits
+  const navigate  = useNavigate()
   const submitRef = useRef(0)
 
-  // Run all field validations and return an errors object
+  const [form, setForm] = useState({
+    first_name:       '',
+    last_name:        '',
+    email:            '',
+    password:         '',
+    confirm_password: '',
+    group_name:       '',   // optional, students only
+  })
+  const [errors, setErrors]             = useState({})
+  const [touched, setTouched]           = useState({})
+  const [message, setMessage]           = useState('')
+  const [loading, setLoading]           = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
+  const [showConfirm,  setShowConfirm]  = useState(false)
+
+  // Derive role live so badge and group field appear as user types email
+  const detectedRole  = detectRole(form.email)
+  const studentNumber = extractStudentNumber(form.email)
+
+  // ── Validation ───────────────────────────────────────────────
   const validate = (fields = form) => {
     const errs = {}
-    // First name: required
-    if (!fields.first_name) errs.first_name = 'First name is required.'
-    // Last name: required
-    if (!fields.last_name) errs.last_name = 'Last name is required.'
-    // Email: required + format check
-    if (!fields.email) errs.email = 'Email is required.'
-    else if (!validateEmail(fields.email)) errs.email = 'Enter a valid email address.'
-    // Password: required + strength rules
-    if (!fields.password) errs.password = 'Password is required.'
-    else { const e = validatePassword(fields.password); if (e) errs.password = e }
-    // Confirm password: required + must match password
-    if (!fields.confirm_password) errs.confirm_password = 'Please confirm your password.'
-    else if (fields.password !== fields.confirm_password) errs.confirm_password = 'Passwords do not match.'
+
+    if (!fields.first_name.trim()) errs.first_name = 'First name is required.'
+    if (!fields.last_name.trim())  errs.last_name  = 'Last name is required.'
+
+    if (!fields.email) {
+      errs.email = 'Email is required.'
+    } else if (!detectRole(fields.email)) {
+      errs.email = 'Use your CIU email (e.g. 22201315@student.ciu.edu.tr or name@ciu.edu.tr).'
+    }
+
+    if (!fields.password) {
+      errs.password = 'Password is required.'
+    } else {
+      const e = validatePassword(fields.password)
+      if (e) errs.password = e
+    }
+
+    if (!fields.confirm_password) {
+      errs.confirm_password = 'Please confirm your password.'
+    } else if (fields.password !== fields.confirm_password) {
+      errs.confirm_password = 'Passwords do not match.'
+    }
+
     return errs
   }
 
@@ -68,10 +105,13 @@ function Signup() {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    setMessage("")
+    setMessage('')
 
     // Mark all fields touched so all errors surface on submit
-    setTouched({ first_name: true, last_name: true, email: true, password: true, confirm_password: true })
+    setTouched({
+      first_name: true, last_name: true, email: true,
+      password: true, confirm_password: true,
+    })
 
     // Block submission if client-side validation fails
     const errs = validate()
@@ -82,25 +122,43 @@ function Signup() {
     const thisSubmit = submitRef.current
     setLoading(true)
 
+    const role    = detectRole(form.email)
+    const payload = {
+      first_name:       form.first_name,
+      last_name:        form.last_name,
+      email:            form.email.toLowerCase(),
+      password:         form.password,
+      confirm_password: form.confirm_password,
+      role,
+      // Student-specific: send extracted student_number so PHP just inserts it
+      ...(role === 'student' && { student_number: extractStudentNumber(form.email) }),
+      ...(role === 'student' && form.group_name && { group_name: form.group_name }),
+    }
+
     try {
-      const res = await fetch("http://localhost/exam-api/signup.php", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        // Normalize email to lowercase to avoid case-sensitive mismatches
-        body: JSON.stringify({ ...form, email: form.email.toLowerCase() }),
+      const controller = new AbortController()
+      const timeout    = setTimeout(() => controller.abort(), 10000)
+
+      const res = await fetch('http://localhost/exam-api/signup.php', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal:  controller.signal,
+        body:    JSON.stringify(payload),
       })
+      clearTimeout(timeout)
 
       // Discard response if a newer submit has since been triggered
       if (thisSubmit !== submitRef.current) return
 
       const data = await res.json()
       if (data.success) {
-        setMessage("✅ Account created! You can now log in.")
+        setMessage('✅ Account created! You can now log in.')
+        setTimeout(() => navigate('/login'), 1500)
       } else {
-        setMessage("❌ " + data.message)
+        setMessage('❌ ' + data.message)
       }
     } catch (err) {
-      setMessage("❌ Could not connect to server.")
+      setMessage(err.name === 'AbortError' ? '❌ Request timed out.' : '❌ Could not connect to server.')
     }
 
     if (thisSubmit === submitRef.current) setLoading(false)
@@ -109,53 +167,69 @@ function Signup() {
   // Apply red ring styling to a field if it has an error and has been touched
   const fieldClass = (name) =>
     `w-full px-4 py-3 rounded-lg bg-gray-100 focus:outline-none focus:ring-2 transition ${
-      errors[name] && touched[name] ? 'ring-2 ring-red-400 focus:ring-red-400' : 'focus:ring-indigo-500'
+      errors[name] && touched[name]
+        ? 'ring-2 ring-red-400 focus:ring-red-400'
+        : 'focus:ring-blue-500'
     }`
 
   return (
     <div className="min-h-screen bg-gray-100 flex items-center justify-center px-6">
       <div className="bg-white w-full max-w-6xl rounded-2xl shadow-lg grid md:grid-cols-2 overflow-hidden">
 
-        {/* LEFT SIDE */}
+        {/* ── LEFT SIDE: form ── */}
         <div className="p-10 md:p-16 flex flex-col justify-center">
 
-          <h1 className="text-2xl font-bold mb-10">
-            <span className="text-indigo-600">Exam</span>Sphere
+          <h1 className="text-2xl font-bold mb-6">
+            <span className="text-blue-600">Exam</span>Sphere
           </h1>
 
-          <h2 className="text-lg font-semibold text-gray-700 mb-6">
+          <h2 className="text-lg font-semibold text-gray-700 mb-1">
             Create your account
           </h2>
+          <p className="text-xs text-gray-400 mb-4">
+            Use your CIU institutional email — your role is detected automatically
+          </p>
 
-          <div className="mb-6">
-            
-              <GoogleOAuthProvider clientId="YOUR_GOOGLE_CLIENT_ID">
-  <GoogleLogin
-    onSuccess={async (credentialResponse) => {
-      const res = await fetch('http://localhost/backend/auth/google.php', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token: credentialResponse.credential })
-      })
-      const data = await res.json()
-      if (data.success) {
-        localStorage.setItem('authToken', data.token)
-        localStorage.setItem('user', JSON.stringify(data.user))
-        setMessage('✅ Account created! Welcome, ' + data.user.name + '!')
-      } else {
-        setMessage('❌ Google sign up failed.')
-      }
-    }}
-    onError={() => setMessage('❌ Google sign up failed.')}
-  />
-</GoogleOAuthProvider>
-              
-            
+          {/* Live role badge — appears as soon as a valid CIU email is typed */}
+          {detectedRole && (
+            <div className={`inline-flex items-center gap-2 mb-4 px-3 py-1 rounded-full text-xs font-semibold w-fit
+              ${detectedRole === 'student' ? 'bg-blue-100 text-blue-700' : 'bg-green-100 text-green-700'}`}>
+              <span className={`w-2 h-2 rounded-full ${detectedRole === 'student' ? 'bg-blue-500' : 'bg-green-500'}`} />
+              {detectedRole === 'student' ? '🎓 Student account' : '👩‍🏫 Teacher account'}
+            </div>
+          )}
+
+          {/* Google OAuth */}
+          <div className="mb-4">
+            <GoogleOAuthProvider clientId="21150760737-8mtbr1rd3cmfrs5afthh3tv4qe5svl9k.apps.googleusercontent.com">
+              <GoogleLogin
+                onSuccess={async (credentialResponse) => {
+                  const res  = await fetch('http://localhost/backend/auth/google.php', {
+                    method:  'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body:    JSON.stringify({ token: credentialResponse.credential }),
+                  })
+                  const data = await res.json()
+                  if (data.success) {
+                    localStorage.setItem('authToken', data.token)
+                    localStorage.setItem('user', JSON.stringify(data.user))
+                    setMessage('✅ Account created! Welcome, ' + data.user.name + '!')
+                  } else {
+                    setMessage('❌ Google sign up failed.')
+                  }
+                }}
+                onError={() => setMessage('❌ Google sign up failed.')}
+              />
+            </GoogleOAuthProvider>
           </div>
 
-          <div className="text-center text-sm text-gray-400 mb-4">OR</div>
+          <div className="flex items-center gap-3 mb-4">
+            <div className="flex-1 h-px bg-gray-200" />
+            <span className="text-xs text-gray-400">or continue with email</span>
+            <div className="flex-1 h-px bg-gray-200" />
+          </div>
 
-          <form className="space-y-5" onSubmit={handleSubmit} noValidate>
+          <form className="space-y-4" onSubmit={handleSubmit} noValidate>
 
             {/* First Name + Last Name side by side */}
             <div className="flex gap-3">
@@ -169,7 +243,6 @@ function Signup() {
                   onBlur={handleBlur}
                   className={fieldClass('first_name')}
                 />
-                {/* Show first name error only after field has been touched */}
                 {errors.first_name && touched.first_name && (
                   <p className="text-xs text-red-500 mt-1">{errors.first_name}</p>
                 )}
@@ -184,33 +257,54 @@ function Signup() {
                   onBlur={handleBlur}
                   className={fieldClass('last_name')}
                 />
-                {/* Show last name error only after field has been touched */}
                 {errors.last_name && touched.last_name && (
                   <p className="text-xs text-red-500 mt-1">{errors.last_name}</p>
                 )}
               </div>
             </div>
 
+            {/* Email — CIU only */}
             <div>
               <input
                 type="email"
                 name="email"
-                placeholder="Email Address"
+                placeholder="CIU email (e.g. 22201315@student.ciu.edu.tr)"
                 value={form.email}
                 onChange={handleChange}
                 onBlur={handleBlur}
                 autoComplete="email"
                 className={fieldClass('email')}
               />
-              {/* Show email error only after field has been touched */}
               {errors.email && touched.email && (
                 <p className="text-xs text-red-500 mt-1">{errors.email}</p>
               )}
+              {/* Show auto-extracted student number as confirmation hint */}
+              {detectedRole === 'student' && studentNumber && (
+                <p className="text-xs text-blue-500 mt-1">
+                  ✓ Student number detected: <strong>{studentNumber}</strong>
+                </p>
+              )}
             </div>
 
+            {/* Group / Class — only shown when student email detected */}
+            {detectedRole === 'student' && (
+              <div>
+                <input
+                  type="text"
+                  name="group_name"
+                  placeholder="Group / Class (optional, e.g. CMPE-3A)"
+                  value={form.group_name}
+                  onChange={handleChange}
+                  onBlur={handleBlur}
+                  className={fieldClass('group_name')}
+                />
+              </div>
+            )}
+
+            {/* Password */}
             <div className="relative">
               <input
-                type={showPassword ? "text" : "password"}
+                type={showPassword ? 'text' : 'password'}
                 name="password"
                 placeholder="Password"
                 value={form.password}
@@ -219,7 +313,6 @@ function Signup() {
                 autoComplete="new-password"
                 className={fieldClass('password') + ' pr-16'}
               />
-              {/* Toggle to reveal/hide password characters */}
               <button
                 type="button"
                 onClick={() => setShowPassword(v => !v)}
@@ -228,15 +321,15 @@ function Signup() {
               >
                 {showPassword ? 'Hide' : 'Show'}
               </button>
-              {/* Show password error only after field has been touched */}
               {errors.password && touched.password && (
                 <p className="text-xs text-red-500 mt-1">{errors.password}</p>
               )}
             </div>
 
+            {/* Confirm Password */}
             <div className="relative">
               <input
-                type={showConfirm ? "text" : "password"}
+                type={showConfirm ? 'text' : 'password'}
                 name="confirm_password"
                 placeholder="Confirm Password"
                 value={form.confirm_password}
@@ -245,7 +338,6 @@ function Signup() {
                 autoComplete="new-password"
                 className={fieldClass('confirm_password') + ' pr-16'}
               />
-              {/* Toggle to reveal/hide confirm password characters */}
               <button
                 type="button"
                 onClick={() => setShowConfirm(v => !v)}
@@ -254,7 +346,6 @@ function Signup() {
               >
                 {showConfirm ? 'Hide' : 'Show'}
               </button>
-              {/* Show confirm password error only after field has been touched */}
               {errors.confirm_password && touched.confirm_password && (
                 <p className="text-xs text-red-500 mt-1">{errors.confirm_password}</p>
               )}
@@ -263,9 +354,9 @@ function Signup() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 rounded-full bg-gradient-to-r from-indigo-500 to-purple-500 text-white font-semibold hover:opacity-90 transition disabled:opacity-60"
+              className="w-full py-3 rounded-full bg-gradient-to-r from-blue-600 to-blue-400 text-white font-semibold hover:opacity-90 transition disabled:opacity-60"
             >
-              {loading ? "Creating account..." : "Create Account"}
+              {loading ? 'Creating account…' : 'Create Account'}
             </button>
 
             {message && (
@@ -276,21 +367,22 @@ function Signup() {
           </form>
 
           <p className="text-sm text-gray-500 mt-6 text-center">
-            Already have an account?
-            <Link to="/login" className="text-indigo-600 cursor-pointer ml-1">
+            Already have an account?{' '}
+            <Link to="/login" className="text-blue-600 cursor-pointer">
               Login
             </Link>
           </p>
         </div>
 
-        {/* RIGHT SIDE */}
-        <div className="hidden md:flex bg-indigo-50 items-center justify-center p-10 relative">
+        {/* ── RIGHT SIDE: illustration ── */}
+        <div className="hidden md:flex bg-blue-50 items-center justify-center p-10 relative">
           <img
             src="/exam_img.png"
             alt="Exam Illustration"
             className="w-full max-w-md"
           />
         </div>
+
       </div>
     </div>
   )
