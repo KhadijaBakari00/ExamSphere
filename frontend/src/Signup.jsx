@@ -361,11 +361,11 @@ function Signup() {
         </div>
 
         {/* ── RIGHT SIDE: illustration ── */}
-        <div className="hidden md:flex bg-white items-center justify-center p-4 relative">
+         <div className="hidden md:flex bg-white items-center justify-center p-4 relative">
           <img
             src="/exam_img.png"
             alt="Exam Illustration"
-            className="w-full max-w-md"
+            className="w-full max-w-xl object-contain"
           />
         </div>
 
