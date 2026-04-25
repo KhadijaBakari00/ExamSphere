@@ -8,11 +8,12 @@ CREATE TABLE admins (
     last_name VARCHAR(100) NOT NULL,
     email VARCHAR(150) UNIQUE NOT NULL,
     password_hash TEXT NOT NULL,
-    role VARCHAR(50) NOT NULL,
+    role VARCHAR(50) NOT NULL DEFAULT 'admin',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 -- TEACHERS
+-- Email format enforced at app level: firstname.lastname@ciu.edu.tr
 CREATE TABLE teachers (
     teacher_id INT AUTO_INCREMENT PRIMARY KEY,
     first_name VARCHAR(100) NOT NULL,
@@ -23,8 +24,11 @@ CREATE TABLE teachers (
 );
 
 -- STUDENTS
+-- student_number: 8-digit unique number auto-extracted from CIU student email
+-- Email format enforced at app level: 12345678@student.ciu.edu.tr
 CREATE TABLE students (
     student_id INT AUTO_INCREMENT PRIMARY KEY,
+    student_number CHAR(8) UNIQUE NOT NULL,       -- extracted from email prefix
     first_name VARCHAR(100) NOT NULL,
     last_name VARCHAR(100) NOT NULL,
     email VARCHAR(150) UNIQUE NOT NULL,
@@ -34,14 +38,19 @@ CREATE TABLE students (
 );
 
 -- EXAMS
+-- exam_password: teacher-set access code students must enter before starting
+-- subject: top-level label shown on student dashboard exam list
 CREATE TABLE exams (
     exam_id INT AUTO_INCREMENT PRIMARY KEY,
     teacher_id INT NOT NULL,
     title VARCHAR(200) NOT NULL,
     description TEXT,
+    subject VARCHAR(100),                          -- e.g. Physics, Mathematics
+    exam_password VARCHAR(100),                    -- access code for exam entry gate
     start_time DATETIME NOT NULL,
     end_time DATETIME NOT NULL,
     duration_minutes INT NOT NULL,
+    status ENUM('draft','published') DEFAULT 'draft',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
     FOREIGN KEY (teacher_id)
@@ -50,11 +59,19 @@ CREATE TABLE exams (
 );
 
 -- QUESTIONS
+-- question_order: controls the sequence questions appear in during exam session
+-- subject_tag, topic_tag, difficulty: metadata for filtering and future features
+-- expected_time_mins: used to validate total exam duration
 CREATE TABLE questions (
     question_id INT AUTO_INCREMENT PRIMARY KEY,
     exam_id INT NOT NULL,
     question_text TEXT NOT NULL,
-    points INT NOT NULL,
+    question_order INT NOT NULL DEFAULT 1,
+    points INT NOT NULL DEFAULT 5,
+    subject_tag VARCHAR(100),                      -- e.g. Physics
+    topic_tag VARCHAR(100),                        -- e.g. Optics, Mechanics
+    difficulty ENUM('easy','medium','hard') DEFAULT 'medium',
+    expected_time_mins INT DEFAULT 2,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
     FOREIGN KEY (exam_id)
@@ -62,12 +79,13 @@ CREATE TABLE questions (
         ON DELETE CASCADE
 );
 
--- OPTIONS
+-- OPTIONS (answer choices A, B, C, D)
 CREATE TABLE options (
     option_id INT AUTO_INCREMENT PRIMARY KEY,
     question_id INT NOT NULL,
+    option_label CHAR(1) NOT NULL,                 -- A, B, C, D
     option_text TEXT NOT NULL,
-    is_correct BOOLEAN NOT NULL,
+    is_correct BOOLEAN NOT NULL DEFAULT FALSE,
 
     FOREIGN KEY (question_id)
         REFERENCES questions(question_id)
@@ -75,14 +93,19 @@ CREATE TABLE options (
 );
 
 -- SUBMISSIONS
+-- attempt_locked: TRUE once student clicks Start — blocks second attempts
+-- time_started: used to enforce duration limit server-side
 CREATE TABLE submissions (
     submission_id INT AUTO_INCREMENT PRIMARY KEY,
     student_id INT NOT NULL,
     exam_id INT NOT NULL,
-    submitted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    attempt_locked BOOLEAN NOT NULL DEFAULT FALSE, -- TRUE = session started, no re-entry
+    time_started DATETIME,
+    submitted_at TIMESTAMP NULL,
     total_score INT DEFAULT 0,
+    is_submitted BOOLEAN NOT NULL DEFAULT FALSE,
 
-    UNIQUE(student_id, exam_id),
+    UNIQUE(student_id, exam_id),                   -- one attempt per student per exam
 
     FOREIGN KEY (student_id)
         REFERENCES students(student_id)
@@ -94,11 +117,13 @@ CREATE TABLE submissions (
 );
 
 -- ANSWERS
+-- Records each student's selected option per question
 CREATE TABLE answers (
     answer_id INT AUTO_INCREMENT PRIMARY KEY,
     submission_id INT NOT NULL,
     question_id INT NOT NULL,
     selected_option_id INT NOT NULL,
+    is_correct BOOLEAN NOT NULL DEFAULT FALSE,     -- denormalized for fast grading queries
 
     FOREIGN KEY (submission_id)
         REFERENCES submissions(submission_id)
@@ -160,3 +185,20 @@ CREATE TABLE exam_reports (
         REFERENCES admins(admin_id)
 );
 
+-- ============================================================
+-- ALTER STATEMENTS (run these if the DB already exists)
+-- ============================================================
+-- ALTER TABLE students ADD COLUMN student_number CHAR(8) UNIQUE NOT NULL AFTER student_id;
+-- ALTER TABLE exams ADD COLUMN exam_password VARCHAR(100) AFTER description;
+-- ALTER TABLE exams ADD COLUMN subject VARCHAR(100) AFTER title;
+-- ALTER TABLE exams ADD COLUMN status ENUM('draft','published') DEFAULT 'draft' AFTER duration_minutes;
+-- ALTER TABLE questions ADD COLUMN question_order INT NOT NULL DEFAULT 1 AFTER exam_id;
+-- ALTER TABLE questions ADD COLUMN subject_tag VARCHAR(100) AFTER points;
+-- ALTER TABLE questions ADD COLUMN topic_tag VARCHAR(100) AFTER subject_tag;
+-- ALTER TABLE questions ADD COLUMN difficulty ENUM('easy','medium','hard') DEFAULT 'medium' AFTER topic_tag;
+-- ALTER TABLE questions ADD COLUMN expected_time_mins INT DEFAULT 2 AFTER difficulty;
+-- ALTER TABLE submissions ADD COLUMN attempt_locked BOOLEAN NOT NULL DEFAULT FALSE AFTER exam_id;
+-- ALTER TABLE submissions ADD COLUMN time_started DATETIME AFTER attempt_locked;
+-- ALTER TABLE submissions ADD COLUMN is_submitted BOOLEAN NOT NULL DEFAULT FALSE AFTER total_score;
+-- ALTER TABLE options ADD COLUMN option_label CHAR(1) NOT NULL AFTER question_id;
+-- ALTER TABLE answers ADD COLUMN is_correct BOOLEAN NOT NULL DEFAULT FALSE AFTER selected_option_id;
