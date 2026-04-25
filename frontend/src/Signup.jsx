@@ -9,7 +9,7 @@ function sanitize(str) {
 }
 
 // ── CIU Email Validation ─────────────────────────────────────
-// Student  → 8 digits @ student.ciu.edu.tr  (e.g. 22201315@student.ciu.edu.tr)
+// Student  → 8 digits @ student.ciu.edu.tr  (e.g. 22212345@student.ciu.edu.tr)
 // Teacher  → name @ ciu.edu.tr              (e.g. gakdur@ciu.edu.tr)
 const STUDENT_EMAIL_RX = /^([0-9]{8})@student\.ciu\.edu\.tr$/i
 const TEACHER_EMAIL_RX = /^[a-z0-9._%+-]+@ciu\.edu\.tr$/i
@@ -46,7 +46,7 @@ function Signup() {
     email:            '',
     password:         '',
     confirm_password: '',
-    group_name:       '',   // optional, students only
+
   })
   const [errors, setErrors]             = useState({})
   const [touched, setTouched]           = useState({})
@@ -132,7 +132,6 @@ function Signup() {
       role,
       // Student-specific: send extracted student_number so PHP just inserts it
       ...(role === 'student' && { student_number: extractStudentNumber(form.email) }),
-      ...(role === 'student' && form.group_name && { group_name: form.group_name }),
     }
 
     try {
@@ -268,7 +267,7 @@ function Signup() {
               <input
                 type="email"
                 name="email"
-                placeholder="CIU email (e.g. 22201315@student.ciu.edu.tr)"
+                placeholder="CIU email (e.g. 22212345@student.ciu.edu.tr)"
                 value={form.email}
                 onChange={handleChange}
                 onBlur={handleBlur}
@@ -286,20 +285,7 @@ function Signup() {
               )}
             </div>
 
-            {/* Group / Class — only shown when student email detected */}
-            {detectedRole === 'student' && (
-              <div>
-                <input
-                  type="text"
-                  name="group_name"
-                  placeholder="Group / Class (optional, e.g. CMPE-3A)"
-                  value={form.group_name}
-                  onChange={handleChange}
-                  onBlur={handleBlur}
-                  className={fieldClass('group_name')}
-                />
-              </div>
-            )}
+
 
             {/* Password */}
             <div className="relative">
