@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react'
+import { FcGoogle } from 'react-icons/fc'
 import { Link, useNavigate } from 'react-router-dom'
 import { GoogleLogin, GoogleOAuthProvider } from '@react-oauth/google'
 
@@ -47,14 +48,14 @@ function validatePassword(password) {
 
 // ── Component ────────────────────────────────────────────────
 function Login() {
-  const navigate    = useNavigate()
-  const submitRef   = useRef(0)
+const navigate = useNavigate()
+  const submitRef = useRef(0) // To prevent state updates after unmounting or multiple rapid submits
 
-  const [form, setForm]               = useState({ email: '', password: '' })
-  const [errors, setErrors]           = useState({})
-  const [touched, setTouched]         = useState({})
-  const [message, setMessage]         = useState('')
-  const [loading, setLoading]         = useState(false)
+  const [form, setForm] = useState({ email: "", password: "" })
+  const [errors, setErrors] = useState({})
+  const [touched, setTouched] = useState({})
+  const [message, setMessage] = useState("")
+  const [loading, setLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
 
   const validate = (fields = form) => {
@@ -73,6 +74,8 @@ function Login() {
       if (e) errs.password = e
     }
     return errs
+
+    
   }
 
   const handleChange = (e) => {
@@ -100,6 +103,25 @@ function Login() {
     setTouched({ email: true, password: true })
     const errs = validate()
     if (Object.keys(errs).length > 0) { setErrors(errs); return }
+
+    //Admin login checks TEMPORARY
+if (
+  form.email.toLowerCase() === "admin@ciu.edu.tr" &&
+  form.password === "Admin12345678"
+) {
+
+  localStorage.setItem("role", "admin")
+  localStorage.setItem("first_name", "Admin")
+
+  setMessage("✅ Welcome Admin!")
+
+  setTimeout(() => {
+    navigate("/admin")
+  }, 500)
+
+  return
+}
+
 
     const remaining = getRemainingAttempts()
     if (remaining <= 0) {
@@ -140,11 +162,7 @@ function Login() {
         redirectByRole(data.role)
       } else {
         const left = RATE_LIMIT_MAX - recordAttempt()
-        setMessage(
-          `❌ ${data.message}${left > 0
-            ? ` (${left} attempt${left !== 1 ? 's' : ''} left)`
-            : ' — account locked for 15 min.'}`
-        )
+        setMessage(`❌ ${data.message}${left > 0 ? ` (${left} attempt${left !== 1 ? 's' : ''} left)` : ' — account locked for 15 min.'}`)
       }
     } catch (err) {
       setMessage(err.name === 'AbortError' ? '❌ Request timed out.' : '❌ Could not connect to server.')
@@ -177,38 +195,31 @@ function Login() {
             Use your CIU institutional email address
           </p>
 
-          {/* Google OAuth — staff/teacher use only */}
-          <div className="mb-6">
-            <GoogleOAuthProvider clientId="21150760737-8mtbr1rd3cmfrs5afthh3tv4qe5svl9k.apps.googleusercontent.com">
-              <GoogleLogin
-                onSuccess={async (credentialResponse) => {
-                  const res  = await fetch('http://localhost/backend/auth/google.php', {
-                    method:  'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body:    JSON.stringify({ token: credentialResponse.credential }),
-                  })
-                  const data = await res.json()
-                  if (data.success) {
-                    clearAttempts()
-                    localStorage.setItem('user_id',    data.user_id)
-                    localStorage.setItem('role',       data.role)
-                    localStorage.setItem('first_name', data.first_name)
-                    setMessage('✅ Welcome, ' + data.first_name + '!')
-                    redirectByRole(data.role)
-                  } else {
-                    setMessage('❌ Google sign-in failed.')
-                  }
-                }}
-                onError={() => setMessage('❌ Google sign-in failed.')}
-              />
-            </GoogleOAuthProvider>
-          </div>
-
-          <div className="flex items-center gap-3 mb-6">
-            <div className="flex-1 h-px bg-gray-200" />
-            <span className="text-xs text-gray-400">or continue with email</span>
-            <div className="flex-1 h-px bg-gray-200" />
-          </div>
+            <div className="flex items-center gap-4 mb-6">
+              <GoogleOAuthProvider clientId="21150760737-8mtbr1rd3cmfrs5afthh3tv4qe5svl9k.apps.googleusercontent.com">
+  <GoogleLogin
+    onSuccess={async (credentialResponse) => {
+      const res = await fetch('http://localhost/backend/auth/google.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: credentialResponse.credential })
+      })
+      const data = await res.json()
+      if (data.success) {
+        clearAttempts()
+        localStorage.setItem('authToken', data.token)
+        localStorage.setItem('user', JSON.stringify(data.user))
+        setMessage('✅ Welcome, ' + data.user.name + '!')
+      } else {
+        setMessage('❌ Google sign in failed.')
+      }
+    }}
+    onError={() => setMessage('❌ Google sign in failed.')}
+  />
+</GoogleOAuthProvider>
+              
+            
+            </div>
 
           <form className="space-y-5" onSubmit={handleSubmit} noValidate>
             <div>
