@@ -1,6 +1,13 @@
-import { NavLink } from 'react-router-dom'
+import { NavLink, useNavigate } from 'react-router-dom'
+
 
 function Adminnavbar() {
+  const navigate = useNavigate();
+  const handleLogout = () => {
+    localStorage.clear();
+    navigate('/login');
+  }
+
   return (
     <div className="w-64 bg-gray-900 text-white min-h-screen p-4">
      <p className="font-bold mb-2">ExamSphere</p>
@@ -58,13 +65,13 @@ function Adminnavbar() {
             </NavLink>
           </li>
           <li className="pt-4 mt-4 border-t border-gray-700">
-            <NavLink 
-              to="/logout" 
-              className="block px-4 py-2 rounded hover:bg-gray-700"
-            >
-              Logout
-            </NavLink>
-          </li>
+  <button
+    onClick={handleLogout}
+    className="w-full text-left px-4 py-2 rounded hover:bg-gray-700 cursor-pointer"
+  >
+    Logout
+  </button>
+</li>
         </ul>
       </nav>
     </div>

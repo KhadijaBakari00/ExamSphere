@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react'
 import { FcGoogle } from 'react-icons/fc'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { GoogleLogin, GoogleOAuthProvider } from '@react-oauth/google'
 
 // ── Rate limiting ────────────────────────────────────────────
@@ -48,6 +48,9 @@ function validatePassword(password) {
 
 // ── Component ────────────────────────────────────────────────
 function Login() {
+const navigate = useNavigate()
+  const submitRef = useRef(0) // To prevent state updates after unmounting or multiple rapid submits
+
   const [form, setForm] = useState({ email: "", password: "" })
   const [errors, setErrors] = useState({})
   const [touched, setTouched] = useState({})
@@ -103,7 +106,7 @@ function Login() {
 
     //Admin login checks TEMPORARY
 if (
-  form.email.toLowerCase() === "admin@example.com" &&
+  form.email.toLowerCase() === "admin@ciu.edu.tr" &&
   form.password === "Admin12345678"
 ) {
 
