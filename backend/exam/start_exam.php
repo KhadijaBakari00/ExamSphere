@@ -1,0 +1,94 @@
+<?php
+// backend/exam/start_exam.php
+// Validates exam password, checks for existing attempt, creates submission row.
+
+header('Content-Type: application/json');
+header('Access-Control-Allow-Origin: http://localhost:5173');
+header('Access-Control-Allow-Methods: POST, OPTIONS');
+header('Access-Control-Allow-Headers: Content-Type');
+
+if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') { http_response_code(204); exit; }
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    echo json_encode(['success' => false, 'message' => 'Method not allowed.']); exit;
+}
+
+// ── DB ────────────────────────────────────────────────────────
+$host = 'localhost'; $db = 'exam_platform'; $user = 'root'; $pass = ''; $charset = 'utf8mb4';
+try {
+    $pdo = new PDO("mysql:host=$host;dbname=$db;charset=$charset", $user, $pass,
+        [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+} catch (PDOException $e) {
+    http_response_code(500);
+    echo json_encode(['success' => false, 'message' => 'Database connection failed.']); exit;
+}
+
+// ── Input ─────────────────────────────────────────────────────
+$body       = json_decode(file_get_contents('php://input'), true);
+$examId     = isset($body['exam_id'])    ? (int)$body['exam_id']    : 0;
+$studentId  = isset($body['student_id']) ? (int)$body['student_id'] : 0;
+$password   = isset($body['password'])   ? trim($body['password'])   : '';
+
+if (!$examId || !$studentId || !$password) {
+    echo json_encode(['success' => false, 'message' => 'Missing required fields.']); exit;
+}
+
+// ── Validate exam exists + password matches ───────────────────
+$stmt = $pdo->prepare("SELECT exam_id, exam_password, status FROM exams WHERE exam_id = :exam_id");
+$stmt->execute([':exam_id' => $examId]);
+$exam = $stmt->fetch(PDO::FETCH_ASSOC);
+
+if (!$exam) {
+    echo json_encode(['success' => false, 'message' => 'Exam not found.']); exit;
+}
+
+if ($exam['status'] !== 'published') {
+    echo json_encode(['success' => false, 'message' => 'This exam is not available yet.']); exit;
+}
+
+if ($exam['exam_password'] !== $password) {
+    echo json_encode(['success' => false, 'message' => 'Incorrect exam password.']); exit;
+}
+
+// ── Check one-attempt rule ────────────────────────────────────
+$checkStmt = $pdo->prepare("
+    SELECT submission_id, attempt_locked, is_submitted
+    FROM submissions
+    WHERE student_id = :student_id AND exam_id = :exam_id
+");
+$checkStmt->execute([':student_id' => $studentId, ':exam_id' => $examId]);
+$existing = $checkStmt->fetch(PDO::FETCH_ASSOC);
+
+if ($existing) {
+    if ($existing['is_submitted']) {
+        echo json_encode(['success' => false, 'message' => 'You have already completed this exam.']); exit;
+    }
+    if ($existing['attempt_locked']) {
+        // Session was started but not submitted — resume it
+        echo json_encode([
+            'success'       => true,
+            'submission_id' => (int)$existing['submission_id'],
+            'resumed'       => true,
+            'message'       => 'Resuming your existing session.',
+        ]); exit;
+    }
+}
+
+// ── Create new submission row, lock attempt ───────────────────
+try {
+    $insertStmt = $pdo->prepare("
+        INSERT INTO submissions (student_id, exam_id, attempt_locked, time_started)
+        VALUES (:student_id, :exam_id, TRUE, NOW())
+    ");
+    $insertStmt->execute([':student_id' => $studentId, ':exam_id' => $examId]);
+    $submissionId = $pdo->lastInsertId();
+
+    echo json_encode([
+        'success'       => true,
+        'submission_id' => (int)$submissionId,
+        'resumed'       => false,
+        'message'       => 'Exam session started.',
+    ]);
+} catch (PDOException $e) {
+    http_response_code(500);
+    echo json_encode(['success' => false, 'message' => 'Could not start exam session.']);
+}
