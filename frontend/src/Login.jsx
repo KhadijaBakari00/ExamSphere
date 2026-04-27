@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react'
 import { FcGoogle } from 'react-icons/fc'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { GoogleLogin, GoogleOAuthProvider } from '@react-oauth/google'
 
 // Max failed attempts allowed before lockout
@@ -54,6 +54,8 @@ function getRemainingAttempts() {
 }
 
 function Login() {
+  const navigate = useNavigate()
+
   const [form, setForm] = useState({ email: "", password: "" })
   const [errors, setErrors] = useState({})
   const [touched, setTouched] = useState({})
@@ -73,6 +75,8 @@ function Login() {
     if (!fields.password) errs.password = 'Password is required.'
     else { const e = validatePassword(fields.password); if (e) errs.password = e }
     return errs
+
+    
   }
 
   const handleChange = (e) => {
@@ -99,6 +103,25 @@ function Login() {
     // Block submission if client-side validation fails
     const errs = validate()
     if (Object.keys(errs).length > 0) { setErrors(errs); return }
+
+    //Admin login checks TEMPORARY
+if (
+  form.email.toLowerCase() === "admin@example.com" &&
+  form.password === "Admin12345678"
+) {
+
+  localStorage.setItem("role", "admin")
+  localStorage.setItem("first_name", "Admin")
+
+  setMessage("✅ Welcome Admin!")
+
+  setTimeout(() => {
+    navigate("/admin")
+  }, 500)
+
+  return
+}
+
 
     // Block submission if the user has exceeded the allowed attempt count
     const remaining = getRemainingAttempts()
@@ -142,6 +165,13 @@ function Login() {
         // Record the failed attempt and warn user of remaining tries
         const left = RATE_LIMIT_MAX - recordAttempt()
         setMessage(`❌ ${data.message}${left > 0 ? ` (${left} attempt${left !== 1 ? 's' : ''} left)` : ' — account locked for 15 min.'}`)
+
+        //after user selcts roles
+         if (data.role === "admin") {
+    navigate("/admin")
+  } else {
+    navigate("/dashboard") // student page
+  }
       }
     } catch (err) {
       // Distinguish between a timeout abort and a general network failure
@@ -176,7 +206,7 @@ function Login() {
               <GoogleOAuthProvider clientId="21150760737-8mtbr1rd3cmfrs5afthh3tv4qe5svl9k.apps.googleusercontent.com">
   <GoogleLogin
     onSuccess={async (credentialResponse) => {
-      const res = await fetch('http://localhost/backend/auth/google.php', {
+      const res = await fetch('http://localhost/backend/auth/Login.php', { //changed google to login. lets see what it does
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ token: credentialResponse.credential })
@@ -184,6 +214,25 @@ function Login() {
       const data = await res.json()
       if (data.success) {
         clearAttempts()
+
+        //comment the next feww lines if it doesnt work.line
+          localStorage.setItem("role", data.role)
+  localStorage.setItem("first_name", data.first_name)
+
+  setMessage("✅ Welcome, " + data.first_name + "!")
+
+  // Redirect by role
+  if (data.role === "admin") {
+    navigate("/admin")
+  }
+  else if (data.role === "teacher") {
+    navigate("/teacher")
+  }
+  else {
+    navigate("/dashboard")
+  }
+
+
         localStorage.setItem('authToken', data.token)
         localStorage.setItem('user', JSON.stringify(data.user))
         setMessage('✅ Welcome, ' + data.user.name + '!')
