@@ -138,7 +138,7 @@ function Signup() {
       const controller = new AbortController()
       const timeout    = setTimeout(() => controller.abort(), 10000)
 
-      const res = await fetch('http://localhost/exam-api/signup.php', {
+      const res = await fetch('http://localhost/ExamSphere/backend/auth/signup.php', {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
         signal:  controller.signal,
@@ -361,7 +361,7 @@ function Signup() {
         </div>
 
         {/* ── RIGHT SIDE: illustration ── */}
-         <div className="hidden md:flex bg-white items-center justify-center p-4 relative">
+        <div className="hidden md:flex bg-white items-center justify-center p-4 relative">
           <img
             src="/exam_img.png"
             alt="Exam Illustration"
