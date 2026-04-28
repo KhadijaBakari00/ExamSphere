@@ -1,4 +1,5 @@
 import { Icon } from '../Icons'
+import '../Dashboard.css'
 
 function AdminDashboard() {
   const stats = [
@@ -44,8 +45,7 @@ function AdminDashboard() {
   }
 
   return (
-    <div className="es-main">
-      <div className="es-content">
+    <div className="es-content">
         <div>
           <h1 className="es-page-title">Admin Dashboard</h1>
           <p className="es-page-sub">Overview of users, exams, results, and system activity.</p>
@@ -167,7 +167,6 @@ function AdminDashboard() {
           </div>
         </div>
       </div>
-    </div>
   )
 }
 
