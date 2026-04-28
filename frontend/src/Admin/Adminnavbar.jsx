@@ -1,80 +1,55 @@
 import { NavLink, useNavigate } from 'react-router-dom'
-
+import { Icon } from '../Icons'
 
 function Adminnavbar() {
-  const navigate = useNavigate();
+  const navigate = useNavigate()
+  const firstName = localStorage.getItem('first_name') || 'Admin'
+
   const handleLogout = () => {
-    localStorage.clear();
-    navigate('/login');
+    localStorage.clear()
+    navigate('/login')
   }
 
+  const navItems = [
+    { label: 'Dashboard', path: '/admin', NavIcon: Icon.Dashboard },
+    { label: 'Users', path: '/admin/users', NavIcon: Icon.Students },
+    { label: 'Exams', path: '/admin/exams', NavIcon: Icon.Exam },
+    { label: 'Results', path: '/admin/results', NavIcon: Icon.Results },
+    { label: 'Settings', path: '/admin/settings', NavIcon: Icon.Settings },
+  ]
+
   return (
-    <div className="w-64 bg-gray-900 text-white min-h-screen p-4">
-     <p className="font-bold mb-2">ExamSphere</p>
-      <h2 className="text-xl font-bold mb-6">ADMIN</h2>
-      <nav>
-        <ul className="space-y-2">
-          <li>
-            <NavLink 
-              to="/admin" 
-              className={({ isActive }) => 
-                `block px-4 py-2 rounded hover:bg-gray-700 ${isActive ? 'bg-gray-700' : ''}`
-              }
-            >
-              Dashboard
-            </NavLink>
-          </li>
-          <li>
-            <NavLink 
-              to="/admin/users" 
-              className={({ isActive }) => 
-                `block px-4 py-2 rounded hover:bg-gray-700 ${isActive ? 'bg-gray-700' : ''}`
-              }
-            >
-              Users
-            </NavLink>
-          </li>
-          <li>
-            <NavLink 
-              to="/admin/exams" 
-              className={({ isActive }) => 
-                `block px-4 py-2 rounded hover:bg-gray-700 ${isActive ? 'bg-gray-700' : ''}`
-              }
-            >
-              Exams
-            </NavLink>
-          </li>
-          <li>
-            <NavLink 
-              to="/admin/results" 
-              className={({ isActive }) => 
-                `block px-4 py-2 rounded hover:bg-gray-700 ${isActive ? 'bg-gray-700' : ''}`
-              }
-            >
-              Results
-            </NavLink>
-          </li>
-          <li>
-            <NavLink 
-              to="/admin/settings" 
-              className={({ isActive }) => 
-                `block px-4 py-2 rounded hover:bg-gray-700 ${isActive ? 'bg-gray-700' : ''}`
-              }
-            >
-              Settings
-            </NavLink>
-          </li>
-          <li className="pt-4 mt-4 border-t border-gray-700">
-  <button
-    onClick={handleLogout}
-    className="w-full text-left px-4 py-2 rounded hover:bg-gray-700 cursor-pointer"
-  >
-    Logout
-  </button>
-</li>
-        </ul>
+    <aside className="es-sidebar">
+      <div className="es-logo">
+        <div className="es-logo-mark"><Icon.ExamSphere /></div>
+        <span className="es-logo-name">Exam<span>Sphere</span></span>
+      </div>
+      <nav className="es-nav">
+        <div className="es-nav-label">Main</div>
+        {navItems.map(item => (
+          <NavLink
+            key={item.label}
+            to={item.path}
+            className={({ isActive }) => `es-nav-item${isActive ? ' active' : ''}`}
+          >
+            <item.NavIcon className="es-nav-icon" />
+            {item.label}
+          </NavLink>
+        ))}
       </nav>
-    </div>
+      <div className="es-sidebar-bottom">
+        <div className="es-user-chip">
+          <div className="es-user-avatar">{firstName[0]}</div>
+          <div style={{ minWidth: 0 }}>
+            <div className="es-user-name">{firstName}</div>
+            <div className="es-user-role">Admin</div>
+          </div>
+        </div>
+        <button className="es-nav-item logout" onClick={handleLogout}>
+          <Icon.Logout className="es-nav-icon" /> Logout
+        </button>
+      </div>
+    </aside>
   )
 }
 
