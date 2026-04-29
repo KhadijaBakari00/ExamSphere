@@ -69,13 +69,13 @@ function BarChart({ data }) {
 function Sidebar({ activePath, navigate }) {
   const firstName = localStorage.getItem('first_name') || 'Teacher'
   const NAV = [
-    { label: 'Dashboard', path: '/teacher/dashboard', NavIcon: Icon.Dashboard },
-    { label: 'Create Exam', path: '/teacher/create-question', NavIcon: Icon.Create },
-    { label: 'Manage Exams', path: '/teacher/manage-exams', NavIcon: Icon.Manage },
-    { label: 'Questions', path: '/teacher/questions', NavIcon: Icon.Questions },
-    { label: 'Students', path: '/teacher/students', NavIcon: Icon.Students },
-    { label: 'Results', path: '/teacher/results', NavIcon: Icon.Results },
-    { label: 'Profile', path: '/teacher/profile', NavIcon: Icon.Profile },
+    { label: 'Dashboard',    path: '/teacher/dashboard',    NavIcon: Icon.Dashboard },
+    { label: 'Create Exam',  path: '/teacher/create-exam',  NavIcon: Icon.Create    },
+    { label: 'Manage Exams', path: '/teacher/manage-exams', NavIcon: Icon.Manage    },
+    { label: 'Questions',    path: '/teacher/questions',    NavIcon: Icon.Questions },
+    { label: 'Students',     path: '/teacher/students',     NavIcon: Icon.Students  },
+    { label: 'Results',      path: '/teacher/results',      NavIcon: Icon.Results   },
+    { label: 'Profile',      path: '/teacher/profile',      NavIcon: Icon.Profile   },
   ]
   return (
     <aside className="es-sidebar">
@@ -227,7 +227,7 @@ export default function TeacherDashboard() {
                     <p style={{ marginBottom: 14 }}>No exams yet.</p>
                     <button
                       className="es-btn-start"
-                      onClick={() => navigate('/teacher/create-question')}
+                      onClick={() => navigate('/teacher/create-exam')}
                     >
                       + Create First Exam
                     </button>
@@ -282,8 +282,8 @@ export default function TeacherDashboard() {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14 }}>
               {[
                 {
-                  label: 'Create New Question',
-                  path: '/teacher/create-question',
+                  label: 'Create New Exam',
+                  path: '/teacher/create-exam',
                   NavIcon: Icon.Create,
                   primary: true,
                 },
