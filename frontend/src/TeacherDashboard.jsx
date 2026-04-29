@@ -131,7 +131,7 @@ export default function TeacherDashboard() {
   useEffect(() => {
     const fetchAll = async () => {
       try {
-        const res = await fetch(`${BASE}/get_teacher_exams.php?teacher_id=${teacherId}`)
+        const res = await fetch(`${BASE}/teacher/get_teacher_exams.php?teacher_id=${teacherId}`)
         const data = await res.json()
         if (data.success) {
           setRecent(data.exams || [])
