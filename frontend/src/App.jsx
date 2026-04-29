@@ -1,21 +1,20 @@
 import React from 'react'
 import { Routes, Route } from 'react-router-dom'
-import Login           from './Login'
-import Signup          from './Signup'
+import Login            from './Login'
+import Signup           from './Signup'
 import StudentDashboard from './StudentDashboard'
-import Admin           from './Admin/Admin'
-import AdminDashboard  from './Admin/AdminDashboard'
-import CreateQuestion  from './CreateQuestion'
-import ExamLanding     from './ExamLanding'
-import ExamSession     from './ExamSession'
-import ExamComplete    from './ExamComplete'
+import Admin            from './Admin/Admin'
+import AdminDashboard   from './Admin/AdminDashboard'
+import ExamLanding      from './ExamLanding'
+import ExamSession      from './ExamSession'
+import ExamComplete     from './ExamComplete'
 import TeacherDashboard from './TeacherDashboard'
-// Uncomment as teammates finish these:
-// import AvailableExams from './AvailableExams'
-// import Myresults      from './Myresults'
-// import Schedule       from './Schedule'
-// import Profile        from './Profile'
-// import Settings       from './Settings'
+import CreateExam       from './CreateExam'
+import ManageExams      from './ManageExams'
+import Results          from './Results'
+import Students         from './Students'
+import QuestionBank     from './QuestionBank'
+import Profile          from './Profile'
 
 function App() {
   return (
@@ -26,19 +25,19 @@ function App() {
       <Route path="/signup" element={<Signup />} />
 
       {/* ── Student ── */}
-      <Route path="/dashboard"            element={<StudentDashboard />} />
-      <Route path="/exam/:examId"         element={<ExamLanding />} />
-      <Route path="/exam/:examId/session" element={<ExamSession />} />
-      <Route path="/exam/:examId/complete" element={<ExamComplete />} />
-      {/* <Route path="/exams"    element={<AvailableExams />} /> */}
-      {/* <Route path="/results"  element={<Myresults />} /> */}
-      {/* <Route path="/schedule" element={<Schedule />} /> */}
-      {/* <Route path="/profile"  element={<Profile />} /> */}
-      {/* <Route path="/settings" element={<Settings />} /> */}
+      <Route path="/dashboard"               element={<StudentDashboard />} />
+      <Route path="/exam/:examId"            element={<ExamLanding />} />
+      <Route path="/exam/:examId/session"    element={<ExamSession />} />
+      <Route path="/exam/:examId/complete"   element={<ExamComplete />} />
 
       {/* ── Teacher ── */}
       <Route path="/teacher/dashboard"       element={<TeacherDashboard />} />
-      <Route path="/teacher/create-question" element={<CreateQuestion />} />
+      <Route path="/teacher/create-exam"     element={<CreateExam />} />
+      <Route path="/teacher/manage-exams"    element={<ManageExams />} />
+      <Route path="/teacher/questions"       element={<QuestionBank />} />
+      <Route path="/teacher/students"        element={<Students />} />
+      <Route path="/teacher/results"         element={<Results />} />
+      <Route path="/teacher/profile"         element={<Profile />} />
 
       {/* ── Admin ── */}
       <Route path="/admin" element={<Admin />}>
