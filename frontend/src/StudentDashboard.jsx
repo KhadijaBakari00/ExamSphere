@@ -338,9 +338,11 @@ export default function StudentDashboard() {
   const [allLoading, setAllLoading] = useState(true)
 
   const studentName = localStorage.getItem("first_name") || "Student"
+  const studentId = localStorage.getItem("user_id")    // NEW: get student ID
 
   useEffect(() => {
-    fetch(`${BASE}/get_stats.php`)
+    const sid = studentId || ''
+    fetch(`${BASE}/get_stats.php?student_id=${sid}`)
       .then(r => r.json())
       .then(data => {
         setUpcoming(data.upcoming)
@@ -349,22 +351,25 @@ export default function StudentDashboard() {
       })
       .catch(() => {})
       .finally(() => setStatsLoading(false))
-    fetch(`${BASE}/get_exams.php`)
+
+    fetch(`${BASE}/get_exams.php?student_id=${sid}`)
       .then(r => r.json())
       .then(data => setAvailExams(data))
       .catch(() => {})
       .finally(() => setExamsLoading(false))
-    fetch(`${BASE}/get_results.php`)
+
+    fetch(`${BASE}/get_results.php?student_id=${sid}`)
       .then(r => r.json())
       .then(data => setResults(data))
       .catch(() => {})
       .finally(() => setResLoading(false))
-    fetch(`${BASE}/get_all_exams.php`)
+
+    fetch(`${BASE}/get_all_exams.php?student_id=${sid}`)
       .then(r => r.json())
       .then(data => setAllExams(data))
       .catch(() => {})
       .finally(() => setAllLoading(false))
-  }, [])
+  }, [studentId])
 
   return (
     <div className="dashboard-app">
