@@ -15,6 +15,11 @@ import Results          from './Results'
 import Students         from './Students'
 import QuestionBank     from './QuestionBank'
 import Profile          from './Profile'
+import AvailableExams   from './AvailableExams'
+import MyResults        from './MyResults'
+import Schedule         from './Schedule'
+import Settings         from './Settings'
+import StudentProfile   from './StudentProfile'
 
 function App() {
   return (
@@ -26,6 +31,11 @@ function App() {
 
       {/* ── Student ── */}
       <Route path="/dashboard"               element={<StudentDashboard />} />
+      <Route path="/exams"                   element={<AvailableExams />} />
+      <Route path="/results"                 element={<MyResults />} />
+      <Route path="/schedule"                element={<Schedule />} />
+      <Route path="/settings"                element={<Settings />} />
+      <Route path="/profile"                 element={<StudentProfile />} />
       <Route path="/exam/:examId"            element={<ExamLanding />} />
       <Route path="/exam/:examId/session"    element={<ExamSession />} />
       <Route path="/exam/:examId/complete"   element={<ExamComplete />} />
