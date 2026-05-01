@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { GoogleLogin, GoogleOAuthProvider } from '@react-oauth/google'
+import { Icon } from './Icons'
 
 // ── Rate limiting ────────────────────────────────────────────
 const RATE_LIMIT_MAX = 5
@@ -26,10 +27,6 @@ function getRemainingAttempts() {
 // ── Sanitization & validation ────────────────────────────────
 function sanitize(str) { return str.replace(/[<>"'`]/g, '').trim() }
 
-// Accepts ONLY:
-//   student  → 8digits@student.ciu.edu.tr
-//   teacher  → letters@ciu.edu.tr  (no "student" subdomain)
-//   admin    → letters@ciu.edu.tr  (same domain as teacher)
 function validateCIUEmail(email) {
   const studentRx = /^[0-9]{8}@student\.ciu\.edu\.tr$/i
   const staffRx   = /^[a-z0-9._%+-]+@ciu\.edu\.tr$/i
@@ -54,6 +51,7 @@ function Login() {
   const [errors, setErrors]           = useState({})
   const [touched, setTouched]         = useState({})
   const [message, setMessage]         = useState('')
+  const [messageType, setMessageType] = useState('success')
   const [loading, setLoading]         = useState(false)
   const [showPassword, setShowPassword] = useState(false)
 
@@ -87,7 +85,6 @@ function Login() {
     setErrors(validate())
   }
 
-  // Redirect user based on role returned from PHP
   const redirectByRole = (role) => {
     if (role === 'student') navigate('/dashboard')
     else if (role === 'teacher') navigate('/teacher/dashboard')
@@ -103,7 +100,8 @@ function Login() {
 
     const remaining = getRemainingAttempts()
     if (remaining <= 0) {
-      setMessage('❌ Too many failed attempts. Please wait 15 minutes.')
+      setMessage('Too many failed attempts. Please wait 15 minutes.')
+      setMessageType('error')
       return
     }
 
@@ -129,25 +127,27 @@ function Login() {
 
       if (data.success) {
         clearAttempts()
-        // Store identity info for use across the app
         localStorage.setItem('user_id', data.id)
         localStorage.setItem('role',        data.role)
         localStorage.setItem('first_name',  data.first_name)
         if (data.role === 'student') {
           localStorage.setItem('student_number', data.student_number)
         }
-        setMessage('✅ Welcome, ' + data.first_name + '!')
+        setMessage('Welcome, ' + data.first_name + '!')
+        setMessageType('success')
         redirectByRole(data.role)
       } else {
         const left = RATE_LIMIT_MAX - recordAttempt()
         setMessage(
-          `❌ ${data.message}${left > 0
+          `${data.message}${left > 0
             ? ` (${left} attempt${left !== 1 ? 's' : ''} left)`
             : ' — account locked for 15 min.'}`
         )
+        setMessageType('error')
       }
     } catch (err) {
-      setMessage(err.name === 'AbortError' ? '❌ Request timed out.' : '❌ Could not connect to server.')
+      setMessage(err.name === 'AbortError' ? 'Request timed out.' : 'Could not connect to server.')
+      setMessageType('error')
     }
 
     if (thisSubmit === submitRef.current) setLoading(false)
@@ -177,7 +177,7 @@ function Login() {
             Use your CIU institutional email address
           </p>
 
-          {/* Google OAuth — staff/teacher use only */}
+          {/* Google OAuth */}
           <div className="mb-6">
             <GoogleOAuthProvider clientId="21150760737-8mtbr1rd3cmfrs5afthh3tv4qe5svl9k.apps.googleusercontent.com">
               <GoogleLogin
@@ -193,13 +193,15 @@ function Login() {
                     localStorage.setItem('user_id', data.id)
                     localStorage.setItem('role',       data.role)
                     localStorage.setItem('first_name', data.first_name)
-                    setMessage('✅ Welcome, ' + data.first_name + '!')
+                    setMessage('Welcome, ' + data.first_name + '!')
+                    setMessageType('success')
                     redirectByRole(data.role)
                   } else {
-                    setMessage('❌ Google sign-in failed.')
+                    setMessage('Google sign-in failed.')
+                    setMessageType('error')
                   }
                 }}
-                onError={() => setMessage('❌ Google sign-in failed.')}
+                onError={() => { setMessage('Google sign-in failed.'); setMessageType('error') }}
               />
             </GoogleOAuthProvider>
           </div>
@@ -266,9 +268,10 @@ function Login() {
             </button>
 
             {message && (
-              <p className={`text-sm text-center mt-2 ${message.startsWith('✅') ? 'text-green-600' : 'text-red-500'}`}>
-                {message}
-              </p>
+              <div className={`flex items-center justify-center gap-2 text-sm mt-2 ${messageType === 'success' ? 'text-green-600' : 'text-red-500'}`}>
+                {messageType === 'success' ? <Icon.Success className="w-4 h-4" /> : <Icon.Error className="w-4 h-4" />}
+                <span>{message}</span>
+              </div>
             )}
           </form>
         </div>
