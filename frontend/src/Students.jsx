@@ -61,7 +61,7 @@ function StudentDrawer({ student, onClose }) {
   const [loading, setLoading]   = useState(true)
 
   useEffect(() => {
-    fetch(`${BASE}/get_student_history.php?student_id=${student.student_id}`)
+    fetch(`${BASE}/teacher/get_student_history.php?student_id=${student.student_id}`)
       .then(r => r.json())
       .then(d => setHistory(Array.isArray(d) ? d : []))
       .catch(() => setHistory([]))
@@ -118,7 +118,6 @@ function StudentDrawer({ student, onClose }) {
           {[
             { label: 'Student Number', value: student.student_number, mono: true },
             { label: 'Email',          value: student.email },
-            { label: 'Group',          value: student.group_name || '—' },
             { label: 'Joined',         value: student.created_at ? new Date(student.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—' },
           ].map(row => (
             <div key={row.label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -202,21 +201,19 @@ export default function Students() {
   const [selected,  setSelected]  = useState(null)
 
   useEffect(() => {
-    fetch(`${BASE}/get_students.php?teacher_id=${teacherId}`)
+    fetch(`${BASE}/teacher/get_students.php?teacher_id=${teacherId}`)
       .then(r => r.json())
       .then(d => setStudents(Array.isArray(d) ? d : []))
       .catch(() => setStudents([]))
       .finally(() => setLoading(false))
-  }, [])
+  }, [teacherId])
 
   const filtered = students.filter(s =>
     `${s.first_name} ${s.last_name}`.toLowerCase().includes(search.toLowerCase()) ||
     (s.student_number || '').includes(search) ||
-    (s.email || '').toLowerCase().includes(search.toLowerCase()) ||
-    (s.group_name || '').toLowerCase().includes(search.toLowerCase())
+    (s.email || '').toLowerCase().includes(search.toLowerCase())
   )
 
-  // Summary stats
   const totalExamsTaken = students.reduce((acc, s) => acc + (parseInt(s.exams_taken) || 0), 0)
   const overallAvg = students.length && students.some(s => s.avg_score != null)
     ? Math.round(students.reduce((acc, s) => acc + parseFloat(s.avg_score || 0), 0) / students.filter(s => s.avg_score != null).length)
@@ -284,7 +281,6 @@ export default function Students() {
                       <th>Name</th>
                       <th>Student No.</th>
                       <th>Email</th>
-                      <th>Group</th>
                       <th>Exams Taken</th>
                       <th>Avg Score</th>
                       <th></th>
@@ -318,7 +314,6 @@ export default function Students() {
                             }}>{s.student_number}</span>
                           </td>
                           <td className="es-date">{s.email}</td>
-                          <td className="es-date">{s.group_name || '—'}</td>
                           <td className="es-date">{s.exams_taken ?? 0}</td>
                           <td>
                             {sc ? (
