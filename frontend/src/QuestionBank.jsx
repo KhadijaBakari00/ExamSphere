@@ -55,7 +55,6 @@ const DIFF_STYLE = {
   hard:   { color: '#ef4444', bg: 'rgba(239,68,68,0.10)'  },
 }
 
-// ── Question preview card ──────────────────────────────────────
 function QuestionCard({ q, onDelete }) {
   const [expanded, setExpanded] = useState(false)
   const diff = DIFF_STYLE[q.difficulty] || DIFF_STYLE.medium
@@ -67,20 +66,16 @@ function QuestionCard({ q, onDelete }) {
       borderRadius: 'var(--radius-lg)', overflow: 'hidden',
       boxShadow: 'var(--shadow-card)', transition: 'box-shadow .15s',
     }}>
-      {/* Card header */}
       <div style={{
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         padding: '14px 18px', borderBottom: expanded ? '1px solid var(--border)' : 'none',
         background: '#fafbfc', cursor: 'pointer',
       }} onClick={() => setExpanded(v => !v)}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
-          {/* Difficulty badge */}
           <span style={{
             ...diff, fontSize: 10, fontWeight: 700, padding: '2px 8px',
             borderRadius: 20, textTransform: 'capitalize', flexShrink: 0,
           }}>{q.difficulty}</span>
-
-          {/* Question text preview */}
           <span style={{
             fontSize: 13.5, fontWeight: 600, color: 'var(--text)',
             overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
@@ -88,7 +83,6 @@ function QuestionCard({ q, onDelete }) {
             {q.question_text}
           </span>
         </div>
-
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0, marginLeft: 12 }}>
           {q.subject_tag && (
             <span style={{
@@ -103,11 +97,8 @@ function QuestionCard({ q, onDelete }) {
           }}>▾</span>
         </div>
       </div>
-
-      {/* Expanded: options + meta */}
       {expanded && (
         <div style={{ padding: '16px 18px 18px' }}>
-          {/* Options */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 14 }}>
             {(q.options || []).map((opt, i) => (
               <div key={i} style={{
@@ -134,8 +125,6 @@ function QuestionCard({ q, onDelete }) {
               </div>
             ))}
           </div>
-
-          {/* Meta row */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div style={{ display: 'flex', gap: 16 }}>
               {q.topic_tag && (
@@ -167,7 +156,6 @@ function QuestionCard({ q, onDelete }) {
   )
 }
 
-// ── Main component ─────────────────────────────────────────────
 export default function QuestionBank() {
   const navigate  = useNavigate()
   const teacherId = localStorage.getItem('user_id')
@@ -181,12 +169,15 @@ export default function QuestionBank() {
   const [message,     setMessage]     = useState('')
 
   useEffect(() => {
-    fetch(`${BASE}/get_question_bank.php?teacher_id=${teacherId}`)
+    fetch(`${BASE}/teacher/get_question_bank.php?teacher_id=${teacherId}`)
       .then(r => r.json())
-      .then(d => setQuestions(Array.isArray(d) ? d : []))
+      .then(d => {
+        // get_question_bank.php returns a plain array of questions
+        setQuestions(Array.isArray(d) ? d : [])
+      })
       .catch(() => setQuestions([]))
       .finally(() => setLoading(false))
-  }, [])
+  }, [teacherId])   // re-fetch if teacherId changes
 
   const handleDelete = async (q) => {
     if (!window.confirm(`Delete this question? This cannot be undone.`)) return
@@ -206,7 +197,6 @@ export default function QuestionBank() {
     } catch { setMessage('Could not connect to server.') }
   }
 
-  // Build subject list for filter
   const subjects = ['all', ...new Set(questions.map(q => q.subject_tag).filter(Boolean))]
 
   const filtered = questions.filter(q => {
@@ -218,7 +208,6 @@ export default function QuestionBank() {
     return matchSearch && matchDiff && matchSubject
   })
 
-  // Stats
   const byDiff = { easy: 0, medium: 0, hard: 0 }
   questions.forEach(q => { if (byDiff[q.difficulty] !== undefined) byDiff[q.difficulty]++ })
 
@@ -227,7 +216,6 @@ export default function QuestionBank() {
       <div className="es-layout">
         <Sidebar navigate={navigate} />
         <div className="es-main">
-
           <header className="es-header">
             <span className="es-header-title">Question Bank</span>
             <div className="es-search">
@@ -239,7 +227,6 @@ export default function QuestionBank() {
           </header>
 
           <div className="es-content">
-
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div>
                 <h1 className="es-page-title">Question Bank</h1>
@@ -251,7 +238,6 @@ export default function QuestionBank() {
               </button>
             </div>
 
-            {/* Stats row */}
             <div className="es-stats" style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}>
               {[
                 { label: 'Total Questions', value: questions.length, cls: 'blue'   },
@@ -276,9 +262,7 @@ export default function QuestionBank() {
               }}>{message}</div>
             )}
 
-            {/* Filters */}
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              {/* Difficulty */}
               {['all', 'easy', 'medium', 'hard'].map(d => (
                 <button key={d} onClick={() => setDiffFilter(d)}
                   style={{
@@ -298,13 +282,9 @@ export default function QuestionBank() {
                   {d === 'all' ? 'All Difficulties' : d}
                 </button>
               ))}
-
-              {/* Subject divider */}
               {subjects.length > 1 && (
                 <div style={{ width: 1, background: 'var(--border)', margin: '0 4px' }} />
               )}
-
-              {/* Subject filters */}
               {subjects.map(s => (
                 <button key={s} onClick={() => setSubFilter(s)}
                   style={{
@@ -319,7 +299,6 @@ export default function QuestionBank() {
               ))}
             </div>
 
-            {/* Question list */}
             {loading ? (
               <div className="es-loading"><div className="es-spinner" /> Loading questions</div>
             ) : filtered.length === 0 ? (
