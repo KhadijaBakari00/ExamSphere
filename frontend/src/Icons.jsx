@@ -96,4 +96,40 @@ export const Icon = {
       <path d="M9 12h6M9 16h4" strokeWidth="2" strokeLinecap="round"/>
     </svg>
   ),
+  Success: (props) => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" {...props}>
+      <path d="M22 11.08V12a10 10 0 11-5.93-9.14" strokeWidth="1.8" strokeLinecap="round"/>
+      <path d="M22 4L12 14.01l-3-3" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+  ),
+  Error: (props) => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" {...props}>
+      <circle cx="12" cy="12" r="9" strokeWidth="1.8"/>
+      <path d="M12 8v4M12 16h.01" strokeWidth="1.8" strokeLinecap="round"/>
+    </svg>
+  ),
+  StudentRole: (props) => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" {...props}>
+      <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" strokeWidth="1.8" strokeLinecap="round"/>
+      <circle cx="9" cy="7" r="4" strokeWidth="1.8"/>
+      <path d="M23 20v-1a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" strokeWidth="1.8" strokeLinecap="round"/>
+    </svg>
+  ),
+  TeacherRole: (props) => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" {...props}>
+      <path d="M12 14l9-5-9-5-9 5 9 5z" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+      <path d="M12 14l6.16-3.422a6 6 0 01.69 4.172L12 21l-6.85-6.25a6 6 0 01.69-4.172L12 14z" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+  ),
+  Check: (props) => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" {...props}>
+      <path d="M20 6L9 17l-5-5" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+  ),
+  Warning: (props) => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" {...props}>
+      <circle cx="12" cy="12" r="9" strokeWidth="1.8"/>
+      <path d="M12 8v4M12 16h.01" strokeWidth="1.8" strokeLinecap="round"/>
+    </svg>
+  ),
 };
