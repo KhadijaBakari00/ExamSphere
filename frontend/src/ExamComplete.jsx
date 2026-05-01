@@ -1,11 +1,12 @@
 import React from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import './Dashboard.css'
+import { Icon } from './Icons'
 
 function ExamComplete() {
   const navigate    = useNavigate()
   const { examId }  = useParams()
 
-  // Data passed from ExamSession via localStorage
   const score      = parseInt(localStorage.getItem('last_score')      || '0')
   const total      = parseInt(localStorage.getItem('last_total')      || '0')
   const percentage = parseFloat(localStorage.getItem('last_percentage') || '0')
@@ -13,18 +14,16 @@ function ExamComplete() {
   const firstName  = localStorage.getItem('first_name')      || 'Student'
   const studentNum = localStorage.getItem('student_number')  || '—'
 
-  // Grade label and color based on percentage
   const getGrade = (pct) => {
-    if (pct >= 90) return { label: 'A',  color: 'text-green-600',  bg: 'bg-green-50',  border: 'border-green-200', message: 'Outstanding work!' }
-    if (pct >= 80) return { label: 'B',  color: 'text-blue-600',   bg: 'bg-blue-50',   border: 'border-blue-200',  message: 'Great job!' }
-    if (pct >= 70) return { label: 'C',  color: 'text-yellow-600', bg: 'bg-yellow-50', border: 'border-yellow-200',message: 'Good effort!' }
-    if (pct >= 60) return { label: 'D',  color: 'text-orange-600', bg: 'bg-orange-50', border: 'border-orange-200',message: 'Keep practicing.' }
-    return           { label: 'F',  color: 'text-red-600',    bg: 'bg-red-50',    border: 'border-red-200',   message: 'Don\'t give up.' }
+    if (pct >= 90) return { label: 'A',  color: '#10b981', bg: 'rgba(16,185,129,0.08)', border: '#10b981', message: 'Outstanding work!' }
+    if (pct >= 80) return { label: 'B',  color: '#1d4ed8', bg: 'rgba(29,78,216,0.08)',  border: '#1d4ed8', message: 'Great job!' }
+    if (pct >= 70) return { label: 'C',  color: '#eab308', bg: 'rgba(234,179,8,0.08)',  border: '#eab308', message: 'Good effort!' }
+    if (pct >= 60) return { label: 'D',  color: '#f97316', bg: 'rgba(249,115,22,0.08)', border: '#f97316', message: 'Keep practicing.' }
+    return           { label: 'F',  color: '#ef4444', bg: 'rgba(239,68,68,0.08)',       border: '#ef4444', message: 'Don\'t give up.' }
   }
 
   const grade = getGrade(percentage)
 
-  // Clean up exam-specific localStorage keys after reading
   React.useEffect(() => {
     return () => {
       localStorage.removeItem('submission_id')
@@ -36,96 +35,145 @@ function ExamComplete() {
   }, [])
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4"
-      style={{ fontFamily: "'DM Sans', sans-serif" }}>
+    <div className="dashboard-app">
+      <div style={{
+        minHeight: '100vh', background: 'var(--bg)', display: 'flex',
+        alignItems: 'center', justifyContent: 'center',
+        padding: '24px', fontFamily: "'DM Sans', sans-serif"
+      }}>
+        <div style={{ width: '100%', maxWidth: 480 }}>
 
-      <div className="w-full max-w-md space-y-4">
-
-        {/* Logo */}
-        <div className="flex items-center gap-2 mb-6 justify-center">
-          <div className="w-7 h-7 rounded-lg bg-blue-600 flex items-center justify-center">
-            <span className="text-white text-xs font-bold">E</span>
+          {/* Logo */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 28, justifyContent: 'center' }}>
+            <div style={{
+              width: 32, height: 32, borderRadius: 9,
+              background: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center'
+            }}>
+              <Icon.ExamSphere style={{ width: 18, height: 18, color: 'white' }} />
+            </div>
+            <span style={{ fontWeight: 700, fontSize: 18, color: 'var(--text)', fontFamily: "'Outfit', sans-serif" }}>
+              Exam<span style={{ color: 'var(--accent)' }}>Sphere</span>
+            </span>
           </div>
-          <span className="font-bold text-lg text-gray-800">
-            Exam<span className="text-blue-600">Sphere</span>
-          </span>
+
+          {/* Main result card */}
+          <div style={{
+            background: 'var(--bg-card)', borderRadius: 'var(--radius-xl)',
+            border: '1px solid var(--border-soft)', boxShadow: 'var(--shadow-card)',
+            overflow: 'hidden'
+          }}>
+
+            {/* Header */}
+            <div style={{
+              background: 'var(--sidebar-bg)', padding: '28px 32px 24px',
+              textAlign: 'center', color: 'white'
+            }}>
+              <div style={{
+                width: 56, height: 56, borderRadius: '50%',
+                background: 'rgba(255,255,255,0.1)', display: 'flex',
+                alignItems: 'center', justifyContent: 'center',
+                margin: '0 auto 12px'
+              }}>
+                <Icon.Success style={{ width: 28, height: 28, stroke: 'white', strokeWidth: 2.5 }} />
+              </div>
+              <h1 style={{
+                fontSize: 20, fontWeight: 700, color: 'white',
+                fontFamily: "'Outfit', sans-serif", marginBottom: 4
+              }}>
+                Exam Submitted
+              </h1>
+              <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.6)' }}>{examTitle}</p>
+            </div>
+
+            <div style={{ padding: '28px 32px 32px', display: 'flex', flexDirection: 'column', gap: 24 }}>
+
+              {/* Score display */}
+              <div style={{
+                borderRadius: 16, border: `2px solid ${grade.border}`,
+                padding: '24px 20px', textAlign: 'center',
+                background: grade.bg
+              }}>
+                <div style={{
+                  fontSize: 48, fontWeight: 800, color: grade.color,
+                  fontFamily: "'Outfit', sans-serif", lineHeight: 1, marginBottom: 8
+                }}>
+                  {percentage.toFixed(0)}%
+                </div>
+                <div style={{
+                  fontSize: 20, fontWeight: 700, color: grade.color,
+                  fontFamily: "'Outfit', sans-serif", marginBottom: 4
+                }}>
+                  Grade {grade.label}
+                </div>
+                <p style={{ fontSize: 14, color: grade.color, fontWeight: 500 }}>
+                  {grade.message}
+                </p>
+                <p style={{ fontSize: 13, color: 'var(--text-sub)', marginTop: 8 }}>
+                  {score} / {total} points
+                </p>
+              </div>
+
+              {/* Student identity stamp */}
+              <div style={{
+                background: 'var(--bg)', borderRadius: 14,
+                padding: '16px 20px', border: '1px solid var(--border-soft)'
+              }}>
+                <p style={{
+                  fontSize: 11, fontWeight: 700, color: 'var(--text-muted)',
+                  textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 12
+                }}>
+                  Submission Details
+                </p>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 14, color: 'var(--text)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span style={{ color: 'var(--text-muted)' }}>Student</span>
+                    <span style={{ fontWeight: 600 }}>{firstName}</span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span style={{ color: 'var(--text-muted)' }}>Student No.</span>
+                    <span style={{ fontWeight: 600, fontFamily: 'monospace' }}>{studentNum}</span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span style={{ color: 'var(--text-muted)' }}>Submitted</span>
+                    <span style={{ fontWeight: 600 }}>
+                      {new Date().toLocaleDateString('en-GB', {
+                        day: '2-digit', month: 'short', year: 'numeric',
+                        hour: '2-digit', minute: '2-digit'
+                      })}
+                    </span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span style={{ color: 'var(--text-muted)' }}>Exam</span>
+                    <span style={{ fontWeight: 600 }}>{examTitle}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Back to Dashboard button */}
+              <button
+                onClick={() => navigate('/dashboard')}
+                style={{
+                  width: '100%', padding: '14px 0', borderRadius: 14,
+                  background: 'var(--accent)', color: 'white', border: 'none',
+                  fontSize: 14, fontWeight: 700,
+                  fontFamily: "'DM Sans', sans-serif",
+                  cursor: 'pointer',
+                  transition: 'opacity 0.15s'
+                }}
+              >
+                Back to Dashboard
+              </button>
+            </div>
+          </div>
+
+          {/* Footer note */}
+          <p style={{
+            textAlign: 'center', fontSize: 12, color: 'var(--text-muted)',
+            marginTop: 16
+          }}>
+            Your results have been recorded and sent to your teacher.
+          </p>
         </div>
-
-        {/* Main result card */}
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-
-          {/* Header */}
-          <div className="bg-[#0f172a] px-8 py-6 text-center">
-            <div className="w-16 h-16 rounded-full bg-white/10 flex items-center justify-center mx-auto mb-3">
-              <span className="text-3xl">
-                {percentage >= 60 ? '🎉' : '📝'}
-              </span>
-            </div>
-            <h1 className="text-white font-bold text-xl mb-1">Exam Submitted</h1>
-            <p className="text-slate-400 text-sm">{examTitle}</p>
-          </div>
-
-          <div className="px-8 py-6 space-y-5">
-
-            {/* Score display */}
-            <div className={`rounded-2xl border-2 p-6 text-center ${grade.bg} ${grade.border}`}>
-              <div className={`text-6xl font-black mb-1 ${grade.color}`}>
-                {percentage.toFixed(0)}%
-              </div>
-              <div className={`text-2xl font-bold mb-1 ${grade.color}`}>
-                Grade {grade.label}
-              </div>
-              <p className={`text-sm font-medium ${grade.color}`}>{grade.message}</p>
-              <p className="text-gray-500 text-sm mt-2">
-                {score} / {total} points
-              </p>
-            </div>
-
-            {/* Student identity stamp */}
-            <div className="bg-gray-50 rounded-xl px-4 py-3 border border-gray-100">
-              <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">
-                Submission Details
-              </p>
-              <div className="space-y-1 text-sm text-gray-600">
-                <div className="flex justify-between">
-                  <span className="text-gray-400">Student</span>
-                  <span className="font-semibold">{firstName}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-400">Student No.</span>
-                  <span className="font-semibold font-mono">{studentNum}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-400">Submitted</span>
-                  <span className="font-semibold">
-                    {new Date().toLocaleDateString('en-GB', {
-                      day: '2-digit', month: 'short', year: 'numeric',
-                      hour: '2-digit', minute: '2-digit'
-                    })}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-400">Exam</span>
-                  <span className="font-semibold">{examTitle}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Actions */}
-            <button
-              onClick={() => navigate('/student/dashboard')}
-              className="w-full py-3 rounded-xl bg-blue-600 text-white font-bold text-sm hover:bg-blue-700 transition"
-            >
-              Back to Dashboard
-            </button>
-
-          </div>
-        </div>
-
-        {/* Footer note */}
-        <p className="text-center text-xs text-gray-400">
-          Your results have been recorded and sent to your teacher.
-        </p>
       </div>
     </div>
   )
