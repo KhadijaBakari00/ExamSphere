@@ -1,11 +1,10 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 
-const OPTION_LABELS = ['A', 'B', 'C', 'D']
 const BASE = 'http://localhost/ExamSphere/backend'
 
 // ── Anti-cheat config ─────────────────────────────────────────
-const MAX_VIOLATIONS = 5   // auto-submit after this many tab switches
+const MAX_VIOLATIONS = 5
 
 // ── Proctoring status indicator ───────────────────────────────
 function ProctoringBadge({ faceStatus, violations }) {
@@ -26,7 +25,6 @@ function ProctoringBadge({ faceStatus, violations }) {
       fontSize: 12, fontWeight: 600, color: s.color,
       fontFamily: "'DM Sans', sans-serif",
     }}>
-      {/* Pulsing dot */}
       <span style={{ position: 'relative', width: 8, height: 8, flexShrink: 0 }}>
         <span style={{
           position: 'absolute', inset: 0, borderRadius: '50%',
@@ -105,7 +103,6 @@ function WanderingEye() {
   const [pos,   setPos]   = useState({ x: 0, y: 0 })
   const [pupil, setPupil] = useState({ x: 0, y: 0 })
 
-  // Wander around the screen slowly
   useEffect(() => {
     const wander = () => {
       const nx = Math.random() * (window.innerWidth - 80)
@@ -118,7 +115,6 @@ function WanderingEye() {
     return () => clearInterval(id)
   }, [])
 
-  // Pupil tracks mouse
   useEffect(() => {
     const onMove = (e) => {
       const rect = eyeRef.current?.getBoundingClientRect()
@@ -142,7 +138,6 @@ function WanderingEye() {
       zIndex: 1000, pointerEvents: 'none',
       transition: 'left 2.5s cubic-bezier(.4,0,.2,1), top 2.5s cubic-bezier(.4,0,.2,1)',
     }}>
-      {/* Eye outer */}
       <div style={{
         width: 40, height: 28, background: 'white',
         borderRadius: '50%', border: '1.5px solid #cbd5e1',
@@ -150,7 +145,6 @@ function WanderingEye() {
         boxShadow: '0 2px 8px rgba(0,0,0,0.10)',
         overflow: 'hidden', position: 'relative',
       }}>
-        {/* Iris */}
         <div style={{
           width: 16, height: 16, borderRadius: '50%',
           background: '#1d4ed8',
@@ -159,10 +153,8 @@ function WanderingEye() {
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           flexShrink: 0,
         }}>
-          {/* Pupil */}
           <div style={{ width: 7, height: 7, borderRadius: '50%', background: '#0f172a' }} />
         </div>
-        {/* Glint */}
         <div style={{
           position: 'absolute', top: 5, left: 10,
           width: 5, height: 5, borderRadius: '50%',
@@ -170,7 +162,6 @@ function WanderingEye() {
           pointerEvents: 'none',
         }} />
       </div>
-      {/* "AI Proctor" label */}
       <div style={{
         textAlign: 'center', marginTop: 3,
         fontSize: 8, fontWeight: 700, color: '#94a3b8',
@@ -202,10 +193,9 @@ function ExamSession() {
   const [submitting,     setSubmitting]    = useState(false)
   const [fetchErr,       setFetchErr]      = useState('')
 
-  // Anti-cheat state
   const [violations,     setViolations]    = useState(0)
   const [warningType,    setWarningType]   = useState(null)
-  const [faceStatus,     setFaceStatus]    = useState('checking') // checking | active | no_face | multiple | unavailable
+  const [faceStatus,     setFaceStatus]    = useState('checking')
   const [isFullscreen,   setIsFullscreen]  = useState(false)
   const violationsRef = useRef(0)
 
@@ -284,7 +274,6 @@ function ExamSession() {
     }
     const blockContext = (e) => e.preventDefault()
     const blockKeys = (e) => {
-      // Block: F12, Ctrl+Shift+I/J/C/U, Ctrl+U, Alt+Tab (best effort)
       if (
         e.key === 'F12' ||
         (e.ctrlKey && e.shiftKey && ['I','J','C'].includes(e.key.toUpperCase())) ||
@@ -309,7 +298,7 @@ function ExamSession() {
     }
   }, [])
 
-  // ── DevTools detection (size heuristic) ───────────────────────
+  // ── DevTools detection ───────────────────────────────────────
   useEffect(() => {
     const checkDevTools = () => {
       const threshold = 160
@@ -349,7 +338,6 @@ function ExamSession() {
             const faces = await detector.detect(videoRef.current)
             if (faces.length === 0) {
               setFaceStatus('no_face')
-              // Only warn every 10s to avoid spam
               if (!faceRef.current) {
                 faceRef.current = true
                 addViolation('face')
@@ -388,7 +376,6 @@ function ExamSession() {
     setViolations(violationsRef.current)
     setWarningType(type)
 
-    // Log to server (best effort)
     fetch(`${BASE}/log_violation.php`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -400,13 +387,11 @@ function ExamSession() {
       }),
     }).catch(() => {})
 
-    // Auto-submit at max violations
     if (violationsRef.current >= MAX_VIOLATIONS) {
       setTimeout(() => handleSubmit(true), 1500)
     }
   }, [submissionId, studentId, examId])
 
-  // ── Dismiss warning + re-enter fullscreen ─────────────────────
   const dismissWarning = async () => {
     if (warningType === 'fullscreen') {
       try { await document.documentElement.requestFullscreen() } catch {}
@@ -436,7 +421,6 @@ function ExamSession() {
     return `${m}:${s}`
   }
 
-  // ── Answer selection ──────────────────────────────────────────
   const handleSelectAnswer = (optionId) => {
     const qId = questions[currentIndex]?.question_id
     setAnswers(prev => ({ ...prev, [qId]: optionId }))
@@ -457,7 +441,6 @@ function ExamSession() {
     clearInterval(faceTimer.current)
     setSubmitting(true)
 
-    // Exit fullscreen gracefully
     if (document.fullscreenElement) {
       try { await document.exitFullscreen() } catch {}
     }
@@ -484,7 +467,7 @@ function ExamSession() {
         localStorage.setItem('last_total',       data.total_points)
         localStorage.setItem('last_percentage',  data.percentage)
         localStorage.setItem('last_exam_title',  exam?.title || '')
-        navigate(`/student/exam/${examId}/complete`)
+        navigate(`/exam/${examId}/complete`)
       } else {
         alert('Submission failed: ' + data.message)
         submitRef.current = false
@@ -497,7 +480,6 @@ function ExamSession() {
     }
   }
 
-  // ── Loading / error ───────────────────────────────────────────
   if (loading) return (
     <div style={{ minHeight: '100vh', background: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'DM Sans',sans-serif" }}>
       <p style={{ color: '#94a3b8', fontSize: 14 }}>Loading your exam…</p>
@@ -508,7 +490,7 @@ function ExamSession() {
     <div style={{ minHeight: '100vh', background: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'DM Sans',sans-serif" }}>
       <div style={{ background: 'white', borderRadius: 18, padding: '32px 40px', textAlign: 'center', boxShadow: '0 4px 24px rgba(0,0,0,0.08)' }}>
         <p style={{ color: '#ef4444', fontWeight: 600, marginBottom: 12 }}>⚠ {fetchErr}</p>
-        <button onClick={() => navigate('/student/dashboard')} style={{ color: '#1d4ed8', background: 'none', border: 'none', cursor: 'pointer', fontSize: 13 }}>
+        <button onClick={() => navigate('/dashboard')} style={{ color: '#1d4ed8', background: 'none', border: 'none', cursor: 'pointer', fontSize: 13 }}>
           Back to Dashboard
         </button>
       </div>
@@ -520,15 +502,8 @@ function ExamSession() {
   const allAnswered     = answeredCount === questions.length
   const timerColor      = timeLeft < 300 ? '#ef4444' : timeLeft < 600 ? '#f59e0b' : '#1d4ed8'
 
-  // ── Time bar ──────────────────────────────────────────────────
-  const totalSeconds = (exam?.duration_minutes || 30) * 60
-  const timePercent  = (timeLeft / totalSeconds) * 100
-  const barColor     = timeLeft < 300 ? '#ef4444' : timeLeft < 600 ? '#f59e0b' : '#1d4ed8'
-
   return (
     <div style={{ minHeight: '100vh', background: '#f0f2f5', display: 'flex', fontFamily: "'DM Sans', sans-serif", userSelect: 'none' }}>
-
-      {/* Violation warning overlay */}
       {warningType && (
         <ViolationWarning
           type={warningType}
@@ -538,19 +513,15 @@ function ExamSession() {
         />
       )}
 
-      {/* Wandering eye */}
       <WanderingEye />
 
-      {/* Hidden video for face detection */}
       <video ref={videoRef} style={{ display: 'none' }} muted playsInline />
 
-      {/* ── Sidebar: navigator ── */}
       <aside style={{
         width: 220, minHeight: '100vh', background: '#0f172a',
         display: 'flex', flexDirection: 'column', padding: '20px 14px',
         position: 'fixed', left: 0, top: 0, zIndex: 10,
       }}>
-        {/* Logo */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 20, padding: '0 4px' }}>
           <div style={{ width: 26, height: 26, background: '#1d4ed8', borderRadius: 7, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <span style={{ color: 'white', fontSize: 11, fontWeight: 800 }}>E</span>
@@ -560,7 +531,6 @@ function ExamSession() {
           </span>
         </div>
 
-        {/* Proctoring status */}
         <div style={{ marginBottom: 16, padding: '0 4px' }}>
           <ProctoringBadge faceStatus={faceStatus} violations={violations} />
         </div>
@@ -569,7 +539,6 @@ function ExamSession() {
           Questions
         </p>
 
-        {/* Question grid */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6, padding: '0 2px' }}>
           {questions.map((q, i) => {
             const answered = !!answers[q.question_id]
@@ -590,7 +559,6 @@ function ExamSession() {
           })}
         </div>
 
-        {/* Legend */}
         <div style={{ marginTop: 16, padding: '0 4px', display: 'flex', flexDirection: 'column', gap: 6 }}>
           {[
             { color: '#1d4ed8',           label: 'Current'    },
@@ -604,7 +572,6 @@ function ExamSession() {
           ))}
         </div>
 
-        {/* Progress */}
         <div style={{ marginTop: 'auto', padding: '0 4px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
             <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)' }}>Progress</span>
@@ -620,7 +587,6 @@ function ExamSession() {
             }} />
           </div>
 
-          {/* Violations display */}
           {violations > 0 && (
             <div style={{
               marginTop: 12, padding: '8px 10px', borderRadius: 8,
@@ -633,10 +599,7 @@ function ExamSession() {
         </div>
       </aside>
 
-      {/* ── Main content ── */}
       <main style={{ marginLeft: 220, flex: 1, display: 'flex', flexDirection: 'column' }}>
-
-        {/* Top bar */}
         <header style={{
           background: 'white', borderBottom: '1px solid #e5e7eb',
           padding: '14px 32px', display: 'flex', alignItems: 'center',
@@ -652,7 +615,6 @@ function ExamSession() {
             </p>
           </div>
 
-          {/* Timer */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 24 }}>
             <div style={{ textAlign: 'center' }}>
               <p style={{ fontSize: 10, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 2 }}>
@@ -665,20 +627,16 @@ function ExamSession() {
           </div>
         </header>
 
-        {/* Time progress bar */}
         <div style={{ height: 3, background: '#f0f2f5' }}>
           <div style={{
-            height: '100%', background: barColor,
-            width: `${timePercent}%`, transition: 'width 1s linear, background .5s',
+            height: '100%', background: timerColor,
+            width: `${(timeLeft / ((exam?.duration_minutes || 30) * 60)) * 100}%`, transition: 'width 1s linear, background .5s',
           }} />
         </div>
 
-        {/* Question area */}
         <div style={{ flex: 1, padding: '32px', maxWidth: 720, margin: '0 auto', width: '100%' }}>
           {currentQuestion && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-
-              {/* Question card */}
               <div style={{
                 background: 'white', borderRadius: 16,
                 border: '1px solid #e5e7eb', padding: '28px 28px 24px',
@@ -703,10 +661,11 @@ function ExamSession() {
                 </p>
               </div>
 
-              {/* Options */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 {currentQuestion.options?.map((opt, i) => {
                   const selected = answers[currentQuestion.question_id] === opt.option_id
+                  // Dynamic label: use option_label from DB, or fallback to index letter
+                  const label = opt.option_label || String.fromCharCode(65 + i)
                   return (
                     <button key={opt.option_id} onClick={() => handleSelectAnswer(opt.option_id)}
                       style={{
@@ -724,7 +683,7 @@ function ExamSession() {
                         background: selected ? '#1d4ed8' : '#f1f5f9',
                         color: selected ? 'white' : '#64748b',
                       }}>
-                        {selected ? '✓' : OPTION_LABELS[i]}
+                        {selected ? '✓' : label}
                       </span>
                       <span style={{ fontSize: 14, fontWeight: selected ? 600 : 400, color: selected ? '#1e3a8a' : '#374151' }}>
                         {opt.option_text}
@@ -734,7 +693,6 @@ function ExamSession() {
                 })}
               </div>
 
-              {/* Navigation */}
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 8 }}>
                 <button onClick={() => setCurrentIndex(i => Math.max(0, i - 1))}
                   disabled={currentIndex === 0}
@@ -767,17 +725,15 @@ function ExamSession() {
                       color: 'white', border: 'none', cursor: submitting ? 'not-allowed' : 'pointer',
                       fontFamily: "'DM Sans',sans-serif", opacity: submitting ? 0.7 : 1,
                     }}>
-                    {submitting ? 'Submitting…' : 'Submit Exam ✓'}
+                    {submitting ? 'Submitting…' : 'Submit Exam'}
                   </button>
                 )}
               </div>
-
             </div>
           )}
         </div>
       </main>
 
-      {/* CSS keyframes for pulsing dot */}
       <style>{`
         @keyframes proc-pulse {
           0%, 100% { opacity: 1; transform: scale(1); }
