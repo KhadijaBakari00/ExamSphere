@@ -74,7 +74,13 @@ export default function ManageExams() {
   useEffect(() => {
     fetch(`${BASE}/teacher/get_teacher_exams.php?teacher_id=${teacherId}`)
       .then(r => r.json())
-      .then(d => setExams(Array.isArray(d) ? d : []))
+      .then(d => {
+        if (d.success) {
+          setExams(d.exams || []);
+        } else {
+          setExams([]);
+        }
+      })
       .catch(() => setExams([]))
       .finally(() => setLoading(false))
   }, [teacherId])
@@ -181,7 +187,7 @@ export default function ManageExams() {
                         <td><StatusBadge status={exam.status} /></td>
                         <td>
                           <div style={{ display: 'flex', gap: 8 }}>
-                            <button onClick={() => navigate(`/teacher/exam/${exam.exam_id}/results`)}
+                            <button onClick={() => navigate('/teacher/results', { state: { examId: exam.exam_id } })}
                               style={{ fontSize: 12, color: 'var(--accent)', background: 'none', border: 'none', cursor: 'pointer', fontWeight: 600 }}>
                               Results
                             </button>
