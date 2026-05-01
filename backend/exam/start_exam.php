@@ -1,6 +1,6 @@
 <?php
 // backend/exam/start_exam.php
-// Validates exam password, checks for existing attempt, creates submission row.
+// Validates exam password, checks start time via MySQL, creates submission row.
 
 header('Content-Type: application/json');
 header('Access-Control-Allow-Origin: http://localhost:5173');
@@ -32,8 +32,8 @@ if (!$examId || !$studentId || !$password) {
     echo json_encode(['success' => false, 'message' => 'Missing required fields.']); exit;
 }
 
-// ── Validate exam exists + password matches ───────────────────
-$stmt = $pdo->prepare("SELECT exam_id, exam_password, status FROM exams WHERE exam_id = :exam_id");
+// ── Validate exam exists + password matches + start time ─────
+$stmt = $pdo->prepare("SELECT exam_id, exam_password, start_time, status FROM exams WHERE exam_id = :exam_id");
 $stmt->execute([':exam_id' => $examId]);
 $exam = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -47,6 +47,13 @@ if ($exam['status'] !== 'published') {
 
 if ($exam['exam_password'] !== $password) {
     echo json_encode(['success' => false, 'message' => 'Incorrect exam password.']); exit;
+}
+
+// ⏱️ Check if exam has started using MySQL's NOW() so time zones match
+$timeCheck = $pdo->prepare("SELECT exam_id FROM exams WHERE exam_id = :exam_id AND start_time <= NOW()");
+$timeCheck->execute([':exam_id' => $examId]);
+if ($timeCheck->rowCount() === 0) {
+    echo json_encode(['success' => false, 'message' => 'This exam has not started yet.']); exit;
 }
 
 // ── Check one-attempt rule ────────────────────────────────────
@@ -63,7 +70,6 @@ if ($existing) {
         echo json_encode(['success' => false, 'message' => 'You have already completed this exam.']); exit;
     }
     if ($existing['attempt_locked']) {
-        // Session was started but not submitted — resume it
         echo json_encode([
             'success'       => true,
             'submission_id' => (int)$existing['submission_id'],
