@@ -1,16 +1,14 @@
 import React, { useState, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { GoogleLogin, GoogleOAuthProvider } from '@react-oauth/google'
+import { Icon } from './Icons'
 
 // ── Sanitization ─────────────────────────────────────────────
-// Strip characters that could be used for XSS or injection attacks
 function sanitize(str) {
   return str.replace(/[<>"'`]/g, '').trim()
 }
 
 // ── CIU Email Validation ─────────────────────────────────────
-// Student  → 8 digits @ student.ciu.edu.tr  (e.g. 22212345@student.ciu.edu.tr)
-// Teacher  → name @ ciu.edu.tr              (e.g. gakdur@ciu.edu.tr)
 const STUDENT_EMAIL_RX = /^([0-9]{8})@student\.ciu\.edu\.tr$/i
 const TEACHER_EMAIL_RX = /^[a-z0-9._%+-]+@ciu\.edu\.tr$/i
 
@@ -20,14 +18,12 @@ function detectRole(email) {
   return null
 }
 
-// Auto-extract the 8-digit student number from the email prefix
 function extractStudentNumber(email) {
   const match = email.match(STUDENT_EMAIL_RX)
   return match ? match[1] : null
 }
 
 // ── Password Validation ───────────────────────────────────────
-// Enforce strong password rules: length, uppercase, and numeric character
 function validatePassword(password) {
   if (password.length < 8)     return 'At least 8 characters required.'
   if (!/[A-Z]/.test(password)) return 'Must include an uppercase letter.'
@@ -46,16 +42,15 @@ function Signup() {
     email:            '',
     password:         '',
     confirm_password: '',
-
   })
   const [errors, setErrors]             = useState({})
   const [touched, setTouched]           = useState({})
   const [message, setMessage]           = useState('')
+  const [messageType, setMessageType]   = useState('success')
   const [loading, setLoading]           = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirm,  setShowConfirm]  = useState(false)
 
-  // Derive role live so badge and group field appear as user types email
   const detectedRole  = detectRole(form.email)
   const studentNumber = extractStudentNumber(form.email)
 
@@ -90,15 +85,12 @@ function Signup() {
 
   const handleChange = (e) => {
     const { name, value } = e.target
-    // Sanitize input on every keystroke before storing in state
     const updated = { ...form, [name]: sanitize(value) }
     setForm(updated)
-    // Re-validate live only after the field has been touched (blur) once
     if (touched[name]) setErrors(validate(updated))
   }
 
   const handleBlur = (e) => {
-    // Mark field as touched so errors show after the user leaves it
     setTouched(t => ({ ...t, [e.target.name]: true }))
     setErrors(validate())
   }
@@ -107,17 +99,14 @@ function Signup() {
     e.preventDefault()
     setMessage('')
 
-    // Mark all fields touched so all errors surface on submit
     setTouched({
       first_name: true, last_name: true, email: true,
       password: true, confirm_password: true,
     })
 
-    // Block submission if client-side validation fails
     const errs = validate()
     if (Object.keys(errs).length > 0) { setErrors(errs); return }
 
-    // Increment submit counter to detect and discard stale requests
     submitRef.current += 1
     const thisSubmit = submitRef.current
     setLoading(true)
@@ -130,7 +119,6 @@ function Signup() {
       password:         form.password,
       confirm_password: form.confirm_password,
       role,
-      // Student-specific: send extracted student_number so PHP just inserts it
       ...(role === 'student' && { student_number: extractStudentNumber(form.email) }),
     }
 
@@ -146,24 +134,25 @@ function Signup() {
       })
       clearTimeout(timeout)
 
-      // Discard response if a newer submit has since been triggered
       if (thisSubmit !== submitRef.current) return
 
       const data = await res.json()
       if (data.success) {
-        setMessage('✅ Account created! You can now log in.')
+        setMessage('Account created! You can now log in.')
+        setMessageType('success')
         setTimeout(() => navigate('/login'), 1500)
       } else {
-        setMessage('❌ ' + data.message)
+        setMessage(data.message)
+        setMessageType('error')
       }
     } catch (err) {
-      setMessage(err.name === 'AbortError' ? '❌ Request timed out.' : '❌ Could not connect to server.')
+      setMessage(err.name === 'AbortError' ? 'Request timed out.' : 'Could not connect to server.')
+      setMessageType('error')
     }
 
     if (thisSubmit === submitRef.current) setLoading(false)
   }
 
-  // Apply red ring styling to a field if it has an error and has been touched
   const fieldClass = (name) =>
     `w-full px-4 py-3 rounded-lg bg-gray-100 focus:outline-none focus:ring-2 transition ${
       errors[name] && touched[name]
@@ -189,12 +178,15 @@ function Signup() {
             Use your CIU institutional email — your role is detected automatically
           </p>
 
-          {/* Live role badge — appears as soon as a valid CIU email is typed */}
+          {/* Live role badge */}
           {detectedRole && (
             <div className={`inline-flex items-center gap-2 mb-4 px-3 py-1 rounded-full text-xs font-semibold w-fit
               ${detectedRole === 'student' ? 'bg-blue-100 text-blue-700' : 'bg-green-100 text-green-700'}`}>
-              <span className={`w-2 h-2 rounded-full ${detectedRole === 'student' ? 'bg-blue-500' : 'bg-green-500'}`} />
-              {detectedRole === 'student' ? '🎓 Student account' : '👩‍🏫 Teacher account'}
+              {detectedRole === 'student'
+                ? <Icon.StudentRole className="w-4 h-4" />
+                : <Icon.TeacherRole className="w-4 h-4" />
+              }
+              {detectedRole === 'student' ? 'Student account' : 'Teacher account'}
             </div>
           )}
 
@@ -212,12 +204,14 @@ function Signup() {
                   if (data.success) {
                     localStorage.setItem('authToken', data.token)
                     localStorage.setItem('user', JSON.stringify(data.user))
-                    setMessage('✅ Account created! Welcome, ' + data.user.name + '!')
+                    setMessage('Account created! Welcome, ' + data.user.name + '!')
+                    setMessageType('success')
                   } else {
-                    setMessage('❌ Google sign up failed.')
+                    setMessage('Google sign up failed.')
+                    setMessageType('error')
                   }
                 }}
-                onError={() => setMessage('❌ Google sign up failed.')}
+                onError={() => { setMessage('Google sign up failed.'); setMessageType('error') }}
               />
             </GoogleOAuthProvider>
           </div>
@@ -230,7 +224,6 @@ function Signup() {
 
           <form className="space-y-4" onSubmit={handleSubmit} noValidate>
 
-            {/* First Name + Last Name side by side */}
             <div className="flex gap-3">
               <div className="w-1/2">
                 <input
@@ -262,7 +255,6 @@ function Signup() {
               </div>
             </div>
 
-            {/* Email — CIU only */}
             <div>
               <input
                 type="email"
@@ -277,17 +269,14 @@ function Signup() {
               {errors.email && touched.email && (
                 <p className="text-xs text-red-500 mt-1">{errors.email}</p>
               )}
-              {/* Show auto-extracted student number as confirmation hint */}
               {detectedRole === 'student' && studentNumber && (
                 <p className="text-xs text-blue-500 mt-1">
-                  ✓ Student number detected: <strong>{studentNumber}</strong>
+                  <Icon.Check className="w-3 h-3 inline mr-1" />
+                  Student number detected: <strong>{studentNumber}</strong>
                 </p>
               )}
             </div>
 
-
-
-            {/* Password */}
             <div className="relative">
               <input
                 type={showPassword ? 'text' : 'password'}
@@ -312,7 +301,6 @@ function Signup() {
               )}
             </div>
 
-            {/* Confirm Password */}
             <div className="relative">
               <input
                 type={showConfirm ? 'text' : 'password'}
@@ -346,9 +334,10 @@ function Signup() {
             </button>
 
             {message && (
-              <p className={`text-sm text-center mt-2 ${message.startsWith('✅') ? 'text-green-600' : 'text-red-500'}`}>
-                {message}
-              </p>
+              <div className={`flex items-center justify-center gap-2 text-sm mt-2 ${messageType === 'success' ? 'text-green-600' : 'text-red-500'}`}>
+                {messageType === 'success' ? <Icon.Success className="w-4 h-4" /> : <Icon.Error className="w-4 h-4" />}
+                <span>{message}</span>
+              </div>
             )}
           </form>
 
