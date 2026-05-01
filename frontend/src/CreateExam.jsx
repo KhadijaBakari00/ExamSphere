@@ -3,16 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import './Dashboard.css'
 import { Icon } from './Icons'
 
-const OPTION_LABELS = ['A', 'B', 'C', 'D']
 const DIFFICULTIES  = ['easy', 'medium', 'hard']
 const BASE          = 'http://localhost/ExamSphere/backend'
-
-const EMPTY_OPTIONS = [
-  { label: 'A', text: '', is_correct: false },
-  { label: 'B', text: '', is_correct: false },
-  { label: 'C', text: '', is_correct: false },
-  { label: 'D', text: '', is_correct: false },
-]
 
 const EMPTY_QUESTION = {
   question_text: '',
@@ -21,7 +13,10 @@ const EMPTY_QUESTION = {
   topic_tag: '',
   difficulty: 'medium',
   expected_time_mins: 2,
-  options: JSON.parse(JSON.stringify(EMPTY_OPTIONS)),
+  options: [
+    { label: 'A', text: '', is_correct: false },
+    { label: 'B', text: '', is_correct: false },
+  ],
 }
 
 function Sidebar({ activePath, navigate }) {
@@ -77,22 +72,19 @@ export default function CreateExam() {
   const teacherId = localStorage.getItem('user_id')
   const firstName = localStorage.getItem('first_name') || 'Teacher'
 
-  // Exam details
   const [exam,      setExam]      = useState({
     title: '', description: '', subject: '', exam_password: '',
-    start_time: '', end_time: '', duration_minutes: 60,
+    start_time: '', end_time: '', duration_minutes: '60',   // string now
   })
   const [examErrors, setExamErrors] = useState({})
 
-  // Questions
-  const [questions,   setQuestions]   = useState([])               // saved questions
+  const [questions,   setQuestions]   = useState([])
   const [qDraft,      setQDraft]      = useState(JSON.parse(JSON.stringify(EMPTY_QUESTION)))
   const [qErrors,     setQErrors]     = useState({})
   const [qTouched,    setQTouched]    = useState({})
   const [questionMsg, setQuestionMsg] = useState('')
   const [saving,      setSaving]      = useState(false)
 
-  // Publish
   const [publishing, setPublishing] = useState(false)
   const [examId,     setExamId]     = useState(null)
   const [globalMsg,  setGlobalMsg]  = useState('')
@@ -105,7 +97,8 @@ export default function CreateExam() {
     if (!exam.end_time)       e.end_time = 'End time is required'
     if (exam.start_time && exam.end_time && exam.end_time <= exam.start_time)
       e.end_time = 'End must be after start'
-    if (!exam.duration_minutes || exam.duration_minutes < 1)
+    const dur = parseInt(exam.duration_minutes, 10)
+    if (isNaN(dur) || dur < 1)
       e.duration_minutes = 'Duration must be at least 1 minute'
     setExamErrors(e)
     return Object.keys(e).length === 0
@@ -114,7 +107,8 @@ export default function CreateExam() {
   const validateQuestion = (q = qDraft) => {
     const e = {}
     if (!q.question_text.trim()) e.question_text = 'Required'
-    if (!q.options.every(o => o.text.trim())) e.options = 'All options must be filled'
+    if (q.options.length < 2) e.options = 'At least 2 options required'
+    else if (!q.options.every(o => o.text.trim())) e.options = 'All options must be filled'
     if (!q.options.some(o => o.is_correct)) e.correct = 'Select the correct answer'
     setQErrors(e)
     return Object.keys(e).length === 0
@@ -122,6 +116,8 @@ export default function CreateExam() {
 
   const handleExamField = (field, value) => {
     setExam(prev => ({ ...prev, [field]: value }))
+    // re-validate if already showing error
+    if (examErrors[field]) setExamErrors(validateExam())
   }
 
   const handleOptionText = (idx, val) => {
@@ -134,6 +130,23 @@ export default function CreateExam() {
   const handleCorrectAnswer = (idx) => {
     const opts = qDraft.options.map((o, i) => ({ ...o, is_correct: i === idx }))
     setQDraft(prev => ({ ...prev, options: opts }))
+    if (qTouched.correct) validateQuestion({ ...qDraft, options: opts })
+  }
+
+  const addOption = () => {
+    if (qDraft.options.length >= 8) return
+    const nextLabel = String.fromCharCode(65 + qDraft.options.length)
+    setQDraft(prev => ({
+      ...prev,
+      options: [...prev.options, { label: nextLabel, text: '', is_correct: false }]
+    }))
+  }
+
+  const removeOption = (idx) => {
+    if (qDraft.options.length <= 2) return
+    const opts = qDraft.options.filter((_, i) => i !== idx)
+    const newOpts = opts.map((opt, i) => ({ ...opt, label: String.fromCharCode(65 + i) }))
+    setQDraft(prev => ({ ...prev, options: newOpts }))
   }
 
   const handleSaveQuestion = () => {
@@ -161,7 +174,13 @@ export default function CreateExam() {
     setGlobalMsg('')
     const payload = {
       teacher_id: teacherId,
-      ...exam,
+      title: exam.title,
+      description: exam.description,
+      subject: exam.subject,
+      exam_password: exam.exam_password,
+      start_time: exam.start_time,
+      end_time: exam.end_time,
+      duration_minutes: parseInt(exam.duration_minutes, 10), // back to number
       questions: questions.map((q, idx) => ({
         ...q,
         question_order: idx + 1,
@@ -187,6 +206,15 @@ export default function CreateExam() {
       setPublishing(false)
     }
   }
+
+  const LABEL_STYLE = (isCorrect) => ({
+    width: 28, height: 28, borderRadius: '50%',
+    border: isCorrect ? 'none' : '2px solid var(--border)',
+    background: isCorrect ? 'var(--accent)' : 'transparent',
+    color: isCorrect ? '#fff' : 'var(--text-muted)',
+    display: 'flex', alignItems: 'center', justifyContent: 'center',
+    cursor: 'pointer', fontSize: 12, fontWeight: 700, flexShrink: 0,
+  })
 
   return (
     <div className="dashboard-app">
@@ -254,7 +282,7 @@ export default function CreateExam() {
                 </div>
                 <div>
                   <label style={LBL}>Duration (minutes) *</label>
-                  <input type="number" min={1} value={exam.duration_minutes} onChange={e => handleExamField('duration_minutes', parseInt(e.target.value)||1)}
+                  <input type="number" value={exam.duration_minutes} onChange={e => handleExamField('duration_minutes', e.target.value)}
                     style={{ width:'100%', padding:'8px 12px', borderRadius:8, border:'1px solid var(--border)',
                       color:'var(--text)', background:'var(--bg)' }} />
                   {examErrors.duration_minutes && <p style={ERR}>{examErrors.duration_minutes}</p>}
@@ -319,27 +347,43 @@ export default function CreateExam() {
                         <button
                           type="button"
                           onClick={() => handleCorrectAnswer(i)}
-                          style={{
-                            width:28, height:28, borderRadius:'50%', border: opt.is_correct ? 'none' : '2px solid var(--border)',
-                            background: opt.is_correct ? 'var(--accent)' : 'transparent',
-                            color: opt.is_correct ? '#fff' : 'var(--text-muted)',
-                            display:'flex', alignItems:'center', justifyContent:'center',
-                            cursor:'pointer', fontSize:11, fontWeight:700, flexShrink:0,
-                          }}>
-                          {opt.is_correct ? '✓' : OPTION_LABELS[i]}
+                          style={LABEL_STYLE(opt.is_correct)}
+                        >
+                          {opt.is_correct ? '✓' : opt.label}
                         </button>
-                        <span style={{ width:24, height:24, borderRadius:6, display:'flex', alignItems:'center', justifyContent:'center',
-                          fontSize:11, fontWeight:700, background:'var(--bg-hover)', color: opt.is_correct ? 'var(--accent)' : 'var(--text-muted)', flexShrink:0 }}>
-                          {OPTION_LABELS[i]}
+                        <span style={{
+                          width: 24, height: 24, borderRadius: 6, display:'flex', alignItems:'center', justifyContent:'center',
+                          fontSize:11, fontWeight:700, background:'var(--bg-hover)',
+                          color: opt.is_correct ? 'var(--accent)' : 'var(--text-muted)',
+                          flexShrink:0
+                        }}>
+                          {opt.label}
                         </span>
                         <input type="text" value={opt.text}
                           onChange={e => handleOptionText(i, e.target.value)}
                           style={{ flex:1, padding:'8px 12px', borderRadius:8, border:'1px solid var(--border)',
                             color:'var(--text)', background:'var(--bg)' }} />
+                        {qDraft.options.length > 2 && (
+                          <button onClick={() => removeOption(i)}
+                            style={{ background:'none', border:'none', color:'#ef4444', cursor:'pointer', fontSize:13, padding:0 }}>
+                            ✕
+                          </button>
+                        )}
                       </div>
                     ))}
                     {qErrors.options && <p style={ERR}>{qErrors.options}</p>}
                     {qErrors.correct && <p style={ERR}>{qErrors.correct}</p>}
+                    {qDraft.options.length < 8 && (
+                      <button onClick={addOption}
+                        style={{
+                          alignSelf:'flex-start', padding:'4px 12px', borderRadius:6,
+                          border:'1px dashed var(--border)', background:'transparent',
+                          color:'var(--text-muted)', fontSize:12, fontWeight:600,
+                          cursor:'pointer', fontFamily:"'DM Sans', sans-serif"
+                        }}>
+                        + Add Option
+                      </button>
+                    )}
                   </div>
 
                   <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12, marginBottom:14 }}>
