@@ -66,14 +66,20 @@ export default function Results() {
   const firstName   = localStorage.getItem('first_name') || 'Teacher'
   const [exams,     setExams]     = useState([])
   const [loading,   setLoading]   = useState(true)
-  const [selected,  setSelected]  = useState(null)        // selected exam
+  const [selected,  setSelected]  = useState(null)
   const [results,   setResults]   = useState([])
   const [resLoading, setResLoading] = useState(false)
 
   useEffect(() => {
     fetch(`${BASE}/teacher/get_teacher_exams.php?teacher_id=${teacherId}`)
       .then(r => r.json())
-      .then(d => setExams(Array.isArray(d) ? d : []))
+      .then(d => {
+        if (d.success) {
+          setExams(d.exams || []);
+        } else {
+          setExams([]);
+        }
+      })
       .catch(() => setExams([]))
       .finally(() => setLoading(false))
   }, [teacherId])
