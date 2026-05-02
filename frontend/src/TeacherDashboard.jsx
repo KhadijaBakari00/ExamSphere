@@ -160,6 +160,12 @@ export default function TeacherDashboard() {
         })
       : '—'
 
+  // Filter exams by search term
+  const filteredExams = recentExams.filter(e =>
+    e.title.toLowerCase().includes(search.toLowerCase()) ||
+    (e.subject || '').toLowerCase().includes(search.toLowerCase())
+  )
+
   const statCards = [
     { label: 'Total Exams', value: stats.total_exams, NavIcon: Icon.Exam, cls: 'blue' },
     { label: 'Total Students', value: stats.total_students, NavIcon: Icon.Students, cls: 'green' },
@@ -185,7 +191,7 @@ export default function TeacherDashboard() {
               />
               <input
                 type="text"
-                placeholder="Search..."
+                placeholder="Search exams..."
                 value={search}
                 onChange={e => setSearch(e.target.value)}
               />
@@ -232,6 +238,8 @@ export default function TeacherDashboard() {
                       + Create First Exam
                     </button>
                   </div>
+                ) : filteredExams.length === 0 ? (
+                  <div className="es-empty">No exams match your search.</div>
                 ) : (
                   <table className="es-table">
                     <thead>
@@ -244,7 +252,7 @@ export default function TeacherDashboard() {
                       </tr>
                     </thead>
                     <tbody>
-                      {recentExams.map(exam => (
+                      {filteredExams.map(exam => (
                         <tr key={exam.exam_id}>
                           <td className="es-exam-name">{exam.title}</td>
                           <td className="es-date">{fmtDate(exam.start_time)}</td>
