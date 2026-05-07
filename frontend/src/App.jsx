@@ -5,10 +5,10 @@ import Signup           from './Signup'
 import StudentDashboard from './StudentDashboard'
 import Admin            from './Admin/Admin'
 import AdminDashboard   from './Admin/AdminDashboard'
-import AdminUser from './Admin/AdminUser'
-import AdminExamManagement from './Admin/AdminExamManagement'
-import AdminResultManagement from './Admin/AdminResultManagement'
-import AdminSettings from './Admin/AdminSettings'
+import AdminUser        from './Admin/AdminUser'
+import AdminExams       from './Admin/AdminExams'
+import AdminResults     from './Admin/AdminResults'
+import AdminSettings    from './Admin/AdminSettings'
 import ExamLanding      from './ExamLanding'
 import ExamSession      from './ExamSession'
 import ExamComplete     from './ExamComplete'
@@ -55,12 +55,12 @@ function App() {
 
       {/* ── Admin ── */}
       <Route path="/admin" element={<Admin />}>
-        <Route index          element={<AdminDashboard />} />
+        <Route index            element={<AdminDashboard />} />
         <Route path="dashboard" element={<AdminDashboard />} />
-        <Route path="users" element={<AdminUser />} />
-        <Route path="exams" element={<AdminExamManagement />} />
-        <Route path="results" element={<AdminResultManagement />} />
-        <Route path="settings" element={<AdminSettings />} />
+        <Route path="users"     element={<AdminUser />} />
+        <Route path="exams"     element={<AdminExams />} />
+        <Route path="results"   element={<AdminResults />} />
+        <Route path="settings"  element={<AdminSettings />} />
       </Route>
     </Routes>
   )
