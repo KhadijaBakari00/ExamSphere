@@ -7,6 +7,7 @@ import Admin            from './Admin/Admin'
 import AdminDashboard   from './Admin/AdminDashboard'
 import AdminUser from './Admin/AdminUser'
 import AdminExamManagement from './Admin/AdminExamManagement'
+import AdminResultManagement from './Admin/AdminResultManagement'
 import ExamLanding      from './ExamLanding'
 import ExamSession      from './ExamSession'
 import ExamComplete     from './ExamComplete'
@@ -57,6 +58,7 @@ function App() {
         <Route path="dashboard" element={<AdminDashboard />} />
         <Route path="users" element={<AdminUser />} />
         <Route path="exams" element={<AdminExamManagement />} />
+        <Route path="results" element={<AdminResultManagement />} />
       </Route>
     </Routes>
   )
