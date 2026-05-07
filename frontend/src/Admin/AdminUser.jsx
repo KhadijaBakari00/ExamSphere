@@ -83,6 +83,7 @@ export default function AdminUser() {
     }
   }
 
+  //Delete User Function, allowing admin to be able to remove a user
   const handleDelete = async (user) => {
     if (!window.confirm(`Delete ${user.name}?`)) return
     try {
