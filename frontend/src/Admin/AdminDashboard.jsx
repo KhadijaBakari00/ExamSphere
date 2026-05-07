@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Icon } from '../Icons'
 import '../Dashboard.css'
 
@@ -20,6 +21,7 @@ function StatCard({ label, value, icon: IconComp, color, note }) {
 }
 
 export default function AdminDashboard() {
+  const navigate = useNavigate()
   const [stats, setStats] = useState(null)
   const [loading, setLoading] = useState(true)
 
@@ -37,11 +39,13 @@ export default function AdminDashboard() {
 
   return (
     <div className="es-content">
+      {/* ── Title ── */}
       <div>
         <h1 className="es-page-title">Admin Dashboard</h1>
         <p className="es-page-sub">Overview of users, exams, and system activity.</p>
       </div>
 
+      {/* ── Stats row 1 ── */}
       <div className="es-stats" style={{ gridTemplateColumns: 'repeat(4,1fr)' }}>
         <StatCard label="Total Students" value={stats.total_students} icon={Icon.Students} color="blue" />
         <StatCard label="Total Teachers" value={stats.total_teachers} icon={Icon.Students} color="green" />
@@ -49,12 +53,14 @@ export default function AdminDashboard() {
         <StatCard label="Active Exams" value={stats.active_exams} icon={Icon.Upcoming} color="amber" />
       </div>
 
+      {/* ── Stats row 2 ── */}
       <div className="es-stats" style={{ gridTemplateColumns: 'repeat(3,1fr)' }}>
         <StatCard label="Today's Submissions" value={stats.today_submissions} icon={Icon.Upcoming} color="blue" />
         <StatCard label="Average Score" value={`${stats.average_score}%`} icon={Icon.Score} color="purple" />
         <StatCard label="Security Alerts" value={stats.security_alerts} icon={Icon.Error} color="red" note="All clear" />
       </div>
 
+      {/* ── Recent users table ── */}
       <div className="es-card">
         <div className="es-card-header">
           <span className="es-card-title">Recent Users</span>
@@ -74,6 +80,17 @@ export default function AdminDashboard() {
             ))}
           </tbody>
         </table>
+      </div>
+
+      {/* ── Quick‑action button at the bottom ── */}
+      <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: -4 }}>
+        <button
+          className="es-btn-start"
+          onClick={() => navigate('/admin/exams')}
+          style={{ padding: '10px 20px', fontSize: 14 }}
+        >
+          Manage Exams →
+        </button>
       </div>
     </div>
   )
