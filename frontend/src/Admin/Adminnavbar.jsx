@@ -11,11 +11,11 @@ function Adminnavbar() {
   }
 
   const navItems = [
-    { label: 'Dashboard', path: '/admin', NavIcon: Icon.Dashboard },
-    { label: 'Users', path: '/admin/users', NavIcon: Icon.Students },
-    { label: 'Exams', path: '/admin/exams', NavIcon: Icon.Exam },
-    { label: 'Results', path: '/admin/results', NavIcon: Icon.Results },
-    { label: 'Settings', path: '/admin/settings', NavIcon: Icon.Settings },
+    { label: 'Dashboard', path: '/admin',         NavIcon: Icon.Dashboard, end: true },
+    { label: 'Users',     path: '/admin/users',   NavIcon: Icon.Students },
+    { label: 'Exams',     path: '/admin/exams',   NavIcon: Icon.Exam },
+    { label: 'Results',   path: '/admin/results', NavIcon: Icon.Results },
+    { label: 'Settings',  path: '/admin/settings', NavIcon: Icon.Settings },
   ]
 
   return (
@@ -30,6 +30,7 @@ function Adminnavbar() {
           <NavLink
             key={item.label}
             to={item.path}
+            end={item.end}
             className={({ isActive }) => `es-nav-item${isActive ? ' active' : ''}`}
           >
             <item.NavIcon className="es-nav-icon" />
