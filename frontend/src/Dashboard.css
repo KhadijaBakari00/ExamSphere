@@ -715,3 +715,56 @@
 .neumorph-input:focus {
   box-shadow: inset 2px 2px 4px #b8bcc4, inset -2px -2px 4px #ffffff;
 }
+
+/* ── Dark Mode ─────────────────────────────────────── */
+:root.dark .dashboard-app {
+  --bg:               #0f1117;
+  --bg-card:          #1a1d27;
+  --bg-card-glass:    rgba(26, 29, 39, 0.85);
+  --bg-hover:         #1f2233;
+  --border:           #2a2d3e;
+  --border-soft:      rgba(255, 255, 255, 0.06);
+  --text:             #f1f5f9;
+  --text-sub:         #94a3b8;
+  --text-muted:       #4b5563;
+  --shadow-sm:        0 1px 3px rgba(0,0,0,0.3), 0 1px 2px rgba(0,0,0,0.2);
+  --shadow-card:      0 4px 16px rgba(0,0,0,0.3), 0 1px 4px rgba(0,0,0,0.2);
+  --shadow-sidebar:   4px 0 24px rgba(0,0,0,0.5);
+}
+
+/* Header in dark mode */
+:root.dark .dashboard-app .es-header {
+  background: rgba(26, 29, 39, 0.9);
+  border-bottom-color: #2a2d3e;
+}
+
+/* Table header in dark mode */
+:root.dark .dashboard-app .es-table thead th {
+  background: #1a1d27;
+}
+
+/* Neumorphic dark overrides */
+:root.dark .neumorph-card {
+  background:  #1a1d27;
+  box-shadow:  8px 8px 16px #0d0f18, -8px -8px 16px #252840;
+}
+
+:root.dark .neumorph-input {
+  background:  #1a1d27;
+  color:       #f1f5f9;
+  box-shadow:  inset 4px 4px 8px #0d0f18, inset -4px -4px 8px #252840;
+}
+
+:root.dark .neumorph-input:focus {
+  box-shadow:  inset 2px 2px 4px #0d0f18, inset -2px -2px 4px #252840;
+}
+
+:root.dark .neumorph-btn {
+  background:  #1a1d27;
+  color:       #f1f5f9;
+  box-shadow:  6px 6px 12px #0d0f18, -6px -6px 12px #252840;
+}
+
+:root.dark .neumorph-btn:hover {
+  box-shadow:  inset 3px 3px 6px #0d0f18, inset -3px -3px 6px #252840;
+}

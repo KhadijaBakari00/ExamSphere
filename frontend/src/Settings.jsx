@@ -2,6 +2,7 @@ import { useState } from "react"
 import { useNavigate } from "react-router-dom"
 import "./Dashboard.css"
 import { Icon } from "./Icons"
+import { useTheme } from './ThemeContext'
 
 const BASE = "http://localhost/ExamSphere/backend"
 
@@ -75,6 +76,7 @@ export default function Settings() {
   const [message, setMessage] = useState('')
   const [saving, setSaving] = useState(false)
   const [errors, setErrors] = useState({})
+  const { dark, toggleDark } = useTheme()
 
   const handleChangePassword = async () => {
     const e = {}
@@ -99,7 +101,7 @@ export default function Settings() {
       })
       const data = await res.json()
       if (data.success) {
-        setMessage('Password updated.')
+        setMessage('Password updated successfully.')
         setPw({ current: '', newPw: '', confirm: '' })
       } else {
         setMessage(data.message || 'Failed')
@@ -121,46 +123,97 @@ export default function Settings() {
           </header>
           <div className="es-content">
             <h1 className="es-page-title">Settings</h1>
-            <p className="es-page-sub">Manage your account security.</p>
+            <p className="es-page-sub">Manage your account security and preferences.</p>
 
+            {/* ── Change Password ── */}
             <div className="neumorph-card" style={{ maxWidth: 500 }}>
-              <h3 style={{ fontFamily: "'Outfit', sans-serif", fontSize: 16, marginBottom: 20 }}>Change Password</h3>
+              <h3 style={{ fontFamily: "'Outfit', sans-serif", fontSize: 16, marginBottom: 20 }}>
+                Change Password
+              </h3>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                 {['current', 'newPw', 'confirm'].map((field) => (
                   <div key={field}>
                     <input
                       type="password"
-                      placeholder={field === 'current' ? 'Current Password' : field === 'newPw' ? 'New Password' : 'Confirm New Password'}
+                      placeholder={
+                        field === 'current' ? 'Current Password' :
+                        field === 'newPw'   ? 'New Password' :
+                        'Confirm New Password'
+                      }
                       value={pw[field]}
                       onChange={e => setPw({ ...pw, [field]: e.target.value })}
                       className="neumorph-input"
                     />
-                    {errors[field] && <p style={{ color: '#ef4444', fontSize: 11, marginTop: 4 }}>{errors[field]}</p>}
+                    {errors[field] && (
+                      <p style={{ color: '#ef4444', fontSize: 11, marginTop: 4 }}>
+                        {errors[field]}
+                      </p>
+                    )}
                   </div>
                 ))}
-                <button className="neumorph-btn" onClick={handleChangePassword} disabled={saving} style={{ alignSelf: 'flex-start' }}>
+                <button
+                  className="neumorph-btn"
+                  onClick={handleChangePassword}
+                  disabled={saving}
+                  style={{ alignSelf: 'flex-start' }}
+                >
                   {saving ? 'Saving...' : 'Update Password'}
                 </button>
-                {message && <p style={{ fontSize: 13, color: message.includes('success') ? '#10b981' : '#ef4444' }}>{message}</p>}
+                {message && (
+                  <p style={{ fontSize: 13, color: message.includes('success') ? '#10b981' : '#ef4444' }}>
+                    {message}
+                  </p>
+                )}
               </div>
             </div>
 
+            {/* ── Dark Mode ── */}
             <div className="neumorph-card" style={{ maxWidth: 500, marginTop: 20 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontWeight: 600, color: 'var(--text)' }}>Dark Mode</span>
-                <div style={{
-                  width: 50, height: 26, borderRadius: 13, background: '#ccc',
-                  position: 'relative', cursor: 'not-allowed', opacity: 0.6
-                }}>
+                <div>
+                  <span style={{ fontWeight: 600, color: 'var(--text)', fontSize: 14 }}>
+                    {dark ? '🌙 Dark Mode' : '☀️ Light Mode'}
+                  </span>
+                  <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
+                    {dark ? 'Switch to light mode' : 'Switch to dark mode'}
+                  </p>
+                </div>
+
+                {/* Toggle */}
+                <div
+                  onClick={toggleDark}
+                  style={{
+                    width: 50,
+                    height: 26,
+                    borderRadius: 13,
+                    background: dark ? 'var(--accent)' : '#cbd5e1',
+                    position: 'relative',
+                    cursor: 'pointer',
+                    transition: 'background 0.3s ease',
+                    flexShrink: 0,
+                  }}
+                >
                   <div style={{
-                    width: 22, height: 22, borderRadius: '50%', background: 'white',
-                    position: 'absolute', top: 2, left: 2,
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.2)'
-                  }} />
+                    width: 22,
+                    height: 22,
+                    borderRadius: '50%',
+                    background: 'white',
+                    position: 'absolute',
+                    top: 2,
+                    left: dark ? 26 : 2,
+                    transition: 'left 0.3s ease',
+                    boxShadow: '0 1px 4px rgba(0,0,0,0.25)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: 11,
+                  }}>
+                    {dark ? '🌙' : '☀️'}
+                  </div>
                 </div>
               </div>
-              <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 8 }}>Coming soon.</p>
             </div>
+
           </div>
         </div>
       </div>
