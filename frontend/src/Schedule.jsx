@@ -103,7 +103,6 @@ export default function Schedule() {
       .then(d => {
         const normalized = Array.isArray(d) ? d.map(exam => ({
           ...exam,
-          // ✅ Use local date parts to avoid UTC timezone shift
           date: toLocalDateKey(exam.date)
         })) : []
         setExams(normalized)
@@ -112,7 +111,6 @@ export default function Schedule() {
       .finally(() => setLoading(false))
   }, [studentId])
 
-  // Build a map: "YYYY-MM-DD" → [exam, exam, ...]
   const examMap = exams.reduce((acc, exam) => {
     const key = exam.date
     if (!acc[key]) acc[key] = []
@@ -136,7 +134,6 @@ export default function Schedule() {
     setSelected(null)
   }
 
-  // Build calendar grid cells
   const cells = []
   for (let i = 0; i < firstDay; i++) cells.push(null)
   for (let d = 1; d <= daysInMonth; d++) cells.push(d)
@@ -303,8 +300,9 @@ export default function Schedule() {
                     </div>
 
                     {!selected ? (
-                      <div style={{ padding: "28px 20px", textAlign: "center", color: "var(--text-muted)", fontSize: 13 }}>
-                        👆 Click a highlighted date to see exams
+                      <div style={{ padding: "28px 20px", textAlign: "center", color: "var(--text-muted)", fontSize: 13, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
+                        <Icon.Upcoming style={{ width: 18, height: 18, stroke: "var(--text-muted)", strokeWidth: 1.8 }} />
+                        Click a highlighted date to see exams
                       </div>
                     ) : selectedExams.length === 0 ? (
                       <div style={{ padding: "28px 20px", textAlign: "center", color: "var(--text-muted)", fontSize: 13 }}>
@@ -321,17 +319,26 @@ export default function Schedule() {
                             <div style={{ fontWeight: 600, color: "var(--text)", fontSize: 14 }}>
                               {exam.title}
                             </div>
-                            <div style={{ fontSize: 12, color: "var(--text-muted)", display: "flex", gap: 10, flexWrap: "wrap" }}>
-                              <span>📚 {exam.subject}</span>
-                              <span>🕐 {exam.time}</span>
-                              <span>⏱ {exam.duration_minutes} min</span>
+                            <div style={{ fontSize: 12, color: "var(--text-muted)", display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+                              <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                                <Icon.Exam style={{ width: 14, height: 14, stroke: "var(--text-muted)", fill: "none" }} />
+                                {exam.subject}
+                              </span>
+                              <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                                <Icon.Schedule style={{ width: 14, height: 14, stroke: "var(--text-muted)", fill: "none" }} />
+                                {exam.time}
+                              </span>
+                              <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                                <Icon.Upcoming style={{ width: 14, height: 14, stroke: "var(--text-muted)", fill: "none" }} />
+                                {exam.duration_minutes} min
+                              </span>
                             </div>
                             <button
                               className="es-btn-start"
                               onClick={() => navigate(`/exam/${exam.exam_id}`)}
                               style={{ marginTop: 4, alignSelf: "flex-start" }}
                             >
-                              Start Exam →
+                              Start Exam
                             </button>
                           </div>
                         ))}
