@@ -172,7 +172,7 @@ export default function Settings() {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div>
                   <span style={{ fontWeight: 600, color: 'var(--text)', fontSize: 14 }}>
-                    {dark ? '🌙 Dark Mode' : '☀️ Light Mode'}
+                    {dark ? 'Dark Mode' : 'Light Mode'}
                   </span>
                   <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
                     {dark ? 'Switch to light mode' : 'Switch to dark mode'}
@@ -208,7 +208,10 @@ export default function Settings() {
                     justifyContent: 'center',
                     fontSize: 11,
                   }}>
-                    {dark ? '🌙' : '☀️'}
+                    {dark
+                      ? <Icon.Moon style={{ width: 12, height: 12, stroke: '#1e293b', fill: 'none', strokeWidth: 2 }} />
+                      : <Icon.Sun style={{ width: 12, height: 12, stroke: '#f59e0b', fill: 'none', strokeWidth: 2 }} />
+                    }
                   </div>
                 </div>
               </div>
