@@ -255,9 +255,12 @@ function Login() {
               )}
             </div>
 
-            <div className="text-sm text-gray-500 hover:text-blue-600 cursor-pointer">
+            <Link
+              to="/forgot-password"
+              className="block text-sm text-gray-500 hover:text-blue-600"
+            >
               Forgot password?
-            </div>
+            </Link>
 
             <button
               type="submit"
