@@ -185,9 +185,26 @@ CREATE TABLE exam_reports (
         REFERENCES admins(admin_id)
 );
 
+-- PASSWORD RESET (6-digit code by email; used by auth/password_reset_*.php)
+CREATE TABLE password_resets (
+    reset_id INT AUTO_INCREMENT PRIMARY KEY,
+    email VARCHAR(150) NOT NULL,
+    user_role VARCHAR(20) NOT NULL,
+    code_hash TEXT NOT NULL,
+    expires_at DATETIME NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_email_expires (email, expires_at)
+);
+
 -- ============================================================
 -- ALTER STATEMENTS (run these if the DB already exists)
 -- ============================================================
+-- If you already have password_resets but only (email, user_role, code_hash), add:
+-- ALTER TABLE password_resets ADD COLUMN expires_at DATETIME NULL AFTER code_hash;
+-- ALTER TABLE password_resets ADD COLUMN created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
+-- Then request a new code (old rows without expires_at will not validate).
+-- Optional: DROP TABLE IF EXISTS password_reset_tokens;
+-- Optional: DROP TABLE IF EXISTS password_reset_codes;
 -- ALTER TABLE students ADD COLUMN student_number CHAR(8) UNIQUE NOT NULL AFTER student_id;
 -- ALTER TABLE exams ADD COLUMN exam_password VARCHAR(100) AFTER description;
 -- ALTER TABLE exams ADD COLUMN subject VARCHAR(100) AFTER title;
