@@ -1,5 +1,5 @@
 import React from 'react'
-import { Routes, Route, useLocation } from 'react-router-dom'
+import { Routes, Route } from 'react-router-dom'
 import Login            from './Login'
 import Signup           from './Signup'
 import ForgotPassword   from './ForgotPassword'
@@ -27,26 +27,11 @@ import Schedule         from './Schedule'
 import Settings         from './Settings'
 import StudentProfile   from './StudentProfile'
 
-import { Onboarding, HelpBot } from './GlobalTools'
 import { ThemeProvider } from './ThemeContext'
 
 function App() {
-  const location = useLocation()
-  const role = localStorage.getItem('user_role')
-  const isLoggedIn = !!localStorage.getItem('user_id')
-
-  // Show onboarding & help bot only for logged-in students, and NOT on exam pages
-  const showStudentTools = isLoggedIn && role === 'student' && !location.pathname.startsWith('/exam')
-
   return (
     <ThemeProvider>
-      {showStudentTools && (
-        <>
-          <Onboarding role={role} />
-          <HelpBot />
-        </>
-      )}
-      
       <Routes>
         {/* ── Auth ── */}
         <Route path="/"              element={<Login />} />

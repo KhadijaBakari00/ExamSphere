@@ -2,6 +2,7 @@ import { useState, useEffect } from "react"
 import { useNavigate, Link } from "react-router-dom"
 import "./Dashboard.css"
 import { Icon } from "./Icons"
+import { Onboarding, HelpBot } from "./GlobalTools"
 
 const BASE = "http://localhost/ExamSphere/backend"
 
@@ -79,7 +80,12 @@ function Sidebar({ active, setActive, navigate }) {
         <button
           className="es-nav-item logout"
           onClick={() => {
+            // FIX: Preserve the onboarding flag before clearing localStorage
+            const onboardingStatus = localStorage.getItem('onboarding_complete')
             localStorage.clear()
+            if (onboardingStatus) {
+              localStorage.setItem('onboarding_complete', onboardingStatus)
+            }
             navigate("/login")
           }}
         >
@@ -339,6 +345,7 @@ export default function StudentDashboard() {
 
   const studentName = localStorage.getItem("first_name") || "Student"
   const studentId = localStorage.getItem("user_id")    // NEW: get student ID
+  const role = localStorage.getItem("user_role") || "student" // Gets role for onboarding
 
   useEffect(() => {
     const sid = studentId || ''
@@ -373,6 +380,10 @@ export default function StudentDashboard() {
 
   return (
     <div className="dashboard-app">
+      {/* ── Global Tools specific to Student Dashboard ── */}
+      <Onboarding role={role} />
+      <HelpBot />
+
       <div className="es-layout">
         <Sidebar active={activeNav} setActive={setActiveNav} navigate={navigate} />
         <div className="es-main">
