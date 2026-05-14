@@ -261,7 +261,20 @@ export default function TeacherDashboard() {
                             <StatusBadge status={exam.status} />
                           </td>
                           <td>
-                            <button className="es-dots">···</button>
+                            <div style={{ display: 'flex', gap: 6 }}>
+                              <button 
+                                onClick={() => navigate(`/teacher/edit-exam/${exam.exam_id}`)}
+                                style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-sub)', background: 'var(--bg)', border: '1px solid var(--border)', padding: '4px 8px', borderRadius: 6, cursor: 'pointer' }}
+                              >
+                                Edit
+                              </button>
+                              <button 
+                                onClick={() => navigate('/teacher/results', { state: { examId: exam.exam_id } })}
+                                style={{ fontSize: 11, fontWeight: 600, color: 'var(--accent)', background: 'var(--accent-soft)', border: 'none', padding: '4px 8px', borderRadius: 6, cursor: 'pointer' }}
+                              >
+                                Results
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       ))}

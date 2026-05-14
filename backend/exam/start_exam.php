@@ -1,6 +1,7 @@
 <?php
 // backend/exam/start_exam.php
-// Validates exam password, checks start time via MySQL, creates submission row.
+// Validates exam password, checks start time, creates submission row,
+// and shuffles questions + options for this specific student.
 
 header('Content-Type: application/json');
 header('Access-Control-Allow-Origin: http://localhost:5173');
@@ -49,7 +50,7 @@ if ($exam['exam_password'] !== $password) {
     echo json_encode(['success' => false, 'message' => 'Incorrect exam password.']); exit;
 }
 
-// ⏱️ Check if exam has started using MySQL's NOW() so time zones match
+// ⏱️ Check if exam has started using MySQL's NOW()
 $timeCheck = $pdo->prepare("SELECT exam_id FROM exams WHERE exam_id = :exam_id AND start_time <= NOW()");
 $timeCheck->execute([':exam_id' => $examId]);
 if ($timeCheck->rowCount() === 0) {
@@ -87,6 +88,43 @@ try {
     ");
     $insertStmt->execute([':student_id' => $studentId, ':exam_id' => $examId]);
     $submissionId = $pdo->lastInsertId();
+
+    // ── Shuffle questions and options ─────────────────────────
+    // Seed based on student + exam (reproducible if resumed)
+    $seed = $studentId * 100000 + $examId;
+    mt_srand($seed);
+
+    // Fetch all question IDs for this exam in order
+    $qStmt = $pdo->prepare("SELECT question_id FROM questions WHERE exam_id = :exam_id ORDER BY question_order");
+    $qStmt->execute([':exam_id' => $examId]);
+    $qIds = $qStmt->fetchAll(PDO::FETCH_COLUMN);
+    $questionCount = count($qIds);
+
+    // Create shuffled index array
+    $indices = range(0, $questionCount - 1);
+    shuffle($indices);   // uses mt_rand seeded above
+    $questionOrder = json_encode($indices);
+
+    // For each question, shuffle options
+    $optionOrders = [];
+    foreach ($qIds as $qId) {
+        $optStmt = $pdo->prepare("SELECT option_id FROM options WHERE question_id = :qid ORDER BY option_label");
+        $optStmt->execute([':qid' => $qId]);
+        $optIds = $optStmt->fetchAll(PDO::FETCH_COLUMN);
+        shuffle($optIds);
+        $optionOrders[] = $optIds;
+    }
+    $optionOrdersJson = json_encode($optionOrders);
+
+    // Update the submission row
+    $updStmt = $pdo->prepare("UPDATE submissions SET question_order = :qorder, option_orders = :oorder WHERE submission_id = :sid");
+    $updStmt->execute([
+        ':qorder' => $questionOrder,
+        ':oorder' => $optionOrdersJson,
+        ':sid'    => $submissionId
+    ]);
+
+    mt_srand(); // reset to random
 
     echo json_encode([
         'success'       => true,

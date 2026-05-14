@@ -149,62 +149,46 @@ export default function Schedule() {
           </header>
 
           <div className="es-content">
-            <h1 className="es-page-title">Exam Schedule</h1>
-            <p className="es-page-sub">Click a highlighted date to see your exams.</p>
+            <div style={{ marginBottom: 20 }}>
+              <h1 className="es-page-title">Exam Schedule</h1>
+              <p className="es-page-sub">Plan your study and stay ahead of your deadlines.</p>
+            </div>
 
             {loading ? (
               <div className="es-loading"><div className="es-spinner" /></div>
             ) : (
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 340px", gap: 20, alignItems: "start" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 340px", gap: 30, alignItems: "start" }}>
 
-                {/* ── Calendar ── */}
-                <div className="es-card" style={{ padding: 24 }}>
+                {/* ── Neumorphic Calendar ── */}
+                <div className="neumorph-card" style={{ padding: 24 }}>
 
                   {/* Month navigation */}
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20 }}>
-                    <button onClick={prevMonth} style={{
-                      background: "none", border: "none", cursor: "pointer",
-                      color: "var(--text-sub)", fontSize: 20, lineHeight: 1,
-                      width: 32, height: 32, borderRadius: 8,
-                      display: "flex", alignItems: "center", justifyContent: "center",
-                      transition: "background 0.15s"
-                    }}
-                      onMouseEnter={e => e.currentTarget.style.background = "var(--bg-hover)"}
-                      onMouseLeave={e => e.currentTarget.style.background = "none"}
-                    >‹</button>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 30 }}>
+                    <button onClick={prevMonth} className="neumorph-btn" style={{ padding: '8px 16px', borderRadius: 10 }}>‹</button>
 
                     <span style={{
                       fontFamily: "'Outfit', sans-serif", fontWeight: 700,
-                      fontSize: 16, color: "var(--text)"
+                      fontSize: 18, color: "var(--text)"
                     }}>
                       {MONTHS[viewMonth]} {viewYear}
                     </span>
 
-                    <button onClick={nextMonth} style={{
-                      background: "none", border: "none", cursor: "pointer",
-                      color: "var(--text-sub)", fontSize: 20, lineHeight: 1,
-                      width: 32, height: 32, borderRadius: 8,
-                      display: "flex", alignItems: "center", justifyContent: "center",
-                      transition: "background 0.15s"
-                    }}
-                      onMouseEnter={e => e.currentTarget.style.background = "var(--bg-hover)"}
-                      onMouseLeave={e => e.currentTarget.style.background = "none"}
-                    >›</button>
+                    <button onClick={nextMonth} className="neumorph-btn" style={{ padding: '8px 16px', borderRadius: 10 }}>›</button>
                   </div>
 
                   {/* Day headers */}
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", marginBottom: 8 }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", marginBottom: 12 }}>
                     {DAYS.map(d => (
                       <div key={d} style={{
-                        textAlign: "center", fontSize: 11, fontWeight: 600,
+                        textAlign: "center", fontSize: 11, fontWeight: 700,
                         color: "var(--text-muted)", padding: "4px 0",
-                        textTransform: "uppercase", letterSpacing: "0.5px"
+                        textTransform: "uppercase", letterSpacing: "0.8px"
                       }}>{d}</div>
                     ))}
                   </div>
 
                   {/* Calendar cells */}
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 4 }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 10 }}>
                     {cells.map((day, idx) => {
                       if (!day) return <div key={`empty-${idx}`} />
                       const key     = toKey(viewYear, viewMonth, day)
@@ -222,31 +206,33 @@ export default function Schedule() {
                             flexDirection: "column",
                             alignItems: "center",
                             justifyContent: "center",
-                            borderRadius: 8,
+                            borderRadius: 12,
                             cursor: hasExam ? "pointer" : "default",
                             fontFamily: "'DM Sans', sans-serif",
-                            fontSize: 13,
-                            fontWeight: isToday ? 700 : 400,
+                            fontSize: 14,
+                            fontWeight: isToday || isSel ? 700 : 500,
                             color: isSel   ? "#fff"
                                  : isToday ? "var(--accent)"
-                                 : "var(--text)",
+                                 : hasExam ? "var(--text)"
+                                 : "var(--text-sub)",
                             background: isSel   ? "var(--accent)"
-                                      : isToday ? "var(--accent-soft)"
-                                      : hasExam ? "var(--accent-mid)"
+                                      : isToday ? "var(--bg-card)"
                                       : "transparent",
+                            boxShadow: isSel ? 'none' : isToday ? 'inset 2px 2px 5px #b8bcc4, inset -2px -2px 5px #ffffff' : 'none',
                             border: isToday && !isSel
-                                      ? "1.5px solid var(--accent)"
-                                      : "1.5px solid transparent",
-                            transition: "all 0.15s",
+                                      ? "2px solid var(--accent)"
+                                      : "none",
+                            transition: "all 0.2s cubic-bezier(0.4, 0, 0.2, 1)",
                           }}
+                          className={hasExam && !isSel ? "neumorph-btn" : ""}
                         >
                           {day}
                           {hasExam && (
                             <div style={{
-                              width: 5, height: 5, borderRadius: "50%",
-                              background: isSel ? "rgba(255,255,255,0.8)" : "var(--accent)",
+                              width: 6, height: 6, borderRadius: "50%",
+                              background: isSel ? "rgba(255,255,255,0.9)" : "var(--accent)",
                               position: "absolute",
-                              bottom: 4,
+                              bottom: 6,
                             }} />
                           )}
                         </div>
@@ -255,90 +241,82 @@ export default function Schedule() {
                   </div>
 
                   {/* Legend */}
-                  <div style={{ display: "flex", gap: 16, marginTop: 20, paddingTop: 16, borderTop: "1px solid var(--border)" }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, color: "var(--text-muted)" }}>
-                      <div style={{ width: 10, height: 10, borderRadius: 3, background: "var(--accent-mid)" }} />
-                      Has exam
+                  <div style={{ display: "flex", gap: 16, marginTop: 30, paddingTop: 20, borderTop: "1px solid var(--border-soft)" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "var(--text-muted)", fontWeight: 500 }}>
+                      <div className="neumorph-card" style={{ width: 14, height: 14, padding: 0, borderRadius: 4, background: 'var(--bg)', boxShadow: '2px 2px 4px #b8bcc4, -2px -2px 4px #ffffff' }} />
+                      Available
                     </div>
-                    <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, color: "var(--text-muted)" }}>
-                      <div style={{ width: 10, height: 10, borderRadius: 3, background: "var(--accent-soft)", border: "1.5px solid var(--accent)" }} />
-                      Today
-                    </div>
-                    <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, color: "var(--text-muted)" }}>
-                      <div style={{ width: 10, height: 10, borderRadius: 3, background: "var(--accent)" }} />
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "var(--text-muted)", fontWeight: 500 }}>
+                      <div style={{ width: 14, height: 14, borderRadius: 4, background: "var(--accent)" }} />
                       Selected
                     </div>
                   </div>
                 </div>
 
                 {/* ── Side Panel ── */}
-                <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
 
                   {/* Total count card */}
-                  <div className="es-card" style={{ padding: 20 }}>
-                    <div style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 4 }}>
-                      Total Scheduled
+                  <div className="neumorph-card" style={{ padding: 24, textAlign: 'center' }}>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-muted)", textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>
+                      Scheduled Exams
                     </div>
-                    <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 32, fontWeight: 700, color: "var(--text)" }}>
+                    <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 42, fontWeight: 800, color: "var(--accent)", lineHeight: 1 }}>
                       {exams.length}
                     </div>
-                    <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 2 }}>
-                      exams across {Object.keys(examMap).length} date{Object.keys(examMap).length !== 1 ? "s" : ""}
+                    <div style={{ fontSize: 13, color: "var(--text-sub)", marginTop: 10, fontWeight: 500 }}>
+                      Across {Object.keys(examMap).length} active dates
                     </div>
                   </div>
 
                   {/* Selected date exams */}
-                  <div className="es-card" style={{ overflow: "hidden" }}>
-                    <div className="es-card-header">
-                      <span className="es-card-title">
+                  <div className="neumorph-card" style={{ padding: 0, overflow: "hidden" }}>
+                    <div style={{ padding: '18px 24px', borderBottom: '1px solid var(--border-soft)', background: 'rgba(0,0,0,0.02)' }}>
+                      <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 15, fontWeight: 700, color: 'var(--text)' }}>
                         {selected
                           ? new Date(selected + "T00:00:00").toLocaleDateString("en-US", {
                               weekday: "long", month: "long", day: "numeric"
                             })
-                          : "Select a date"}
+                          : "Select Date"}
                       </span>
                     </div>
 
                     {!selected ? (
-                      <div style={{ padding: "28px 20px", textAlign: "center", color: "var(--text-muted)", fontSize: 13, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
-                        <Icon.Upcoming style={{ width: 18, height: 18, stroke: "var(--text-muted)", strokeWidth: 1.8 }} />
-                        Click a highlighted date to see exams
+                      <div style={{ padding: "40px 24px", textAlign: "center", color: "var(--text-muted)", fontSize: 14, display: "flex", flexDirection: 'column', alignItems: "center", justifyContent: "center", gap: 12 }}>
+                        <Icon.Schedule style={{ width: 24, height: 24, stroke: "var(--text-muted)", strokeWidth: 1.5, opacity: 0.5 }} />
+                        <span>Select a highlighted date<br/>to view details</span>
                       </div>
                     ) : selectedExams.length === 0 ? (
-                      <div style={{ padding: "28px 20px", textAlign: "center", color: "var(--text-muted)", fontSize: 13 }}>
+                      <div style={{ padding: "40px 24px", textAlign: "center", color: "var(--text-muted)", fontSize: 14 }}>
                         No exams on this date.
                       </div>
                     ) : (
                       <div style={{ display: "flex", flexDirection: "column" }}>
                         {selectedExams.map((exam, i) => (
                           <div key={exam.exam_id} style={{
-                            padding: "14px 20px",
-                            borderBottom: i < selectedExams.length - 1 ? "1px solid var(--border)" : "none",
-                            display: "flex", flexDirection: "column", gap: 6
+                            padding: "20px 24px",
+                            borderBottom: i < selectedExams.length - 1 ? "1px solid var(--border-soft)" : "none",
+                            display: "flex", flexDirection: "column", gap: 10
                           }}>
-                            <div style={{ fontWeight: 600, color: "var(--text)", fontSize: 14 }}>
+                            <div style={{ fontWeight: 700, color: "var(--text)", fontSize: 15 }}>
                               {exam.title}
                             </div>
-                            <div style={{ fontSize: 12, color: "var(--text-muted)", display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-                              <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
-                                <Icon.Exam style={{ width: 14, height: 14, stroke: "var(--text-muted)", fill: "none" }} />
-                                {exam.subject}
-                              </span>
-                              <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
-                                <Icon.Schedule style={{ width: 14, height: 14, stroke: "var(--text-muted)", fill: "none" }} />
-                                {exam.time}
-                              </span>
-                              <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
-                                <Icon.Upcoming style={{ width: 14, height: 14, stroke: "var(--text-muted)", fill: "none" }} />
-                                {exam.duration_minutes} min
-                              </span>
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+                               <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: 'var(--text-sub)', background: 'var(--bg)', padding: '4px 10px', borderRadius: 20 }}>
+                                 <Icon.Exam style={{ width: 13, height: 13 }} />
+                                 {exam.subject}
+                               </div>
+                               <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: 'var(--text-sub)', background: 'var(--bg)', padding: '4px 10px', borderRadius: 20 }}>
+                                 <Icon.Schedule style={{ width: 13, height: 13 }} />
+                                 {exam.time}
+                               </div>
                             </div>
                             <button
                               className="es-btn-start"
                               onClick={() => navigate(`/exam/${exam.exam_id}`)}
-                              style={{ marginTop: 4, alignSelf: "flex-start" }}
+                              style={{ marginTop: 6, padding: '10px 20px', borderRadius: 10 }}
                             >
-                              Start Exam
+                              Go to Exam
                             </button>
                           </div>
                         ))}
@@ -353,17 +331,17 @@ export default function Schedule() {
                       .sort((a, b) => a.date.localeCompare(b.date))[0]
                     if (!upcoming) return null
                     return (
-                      <div className="es-card" style={{ padding: 20 }}>
-                        <div style={{ fontSize: 11, fontWeight: 600, color: "var(--accent)", textTransform: "uppercase", letterSpacing: "0.8px", marginBottom: 8 }}>
-                          Next Up
+                      <div className="neumorph-card" style={{ padding: 24, background: 'var(--accent)', border: 'none', boxShadow: 'none' }}>
+                        <div style={{ fontSize: 11, fontWeight: 800, color: "rgba(255,255,255,0.7)", textTransform: "uppercase", letterSpacing: "1.2px", marginBottom: 10 }}>
+                          Coming Up Next
                         </div>
-                        <div style={{ fontWeight: 600, color: "var(--text)", fontSize: 14 }}>
+                        <div style={{ fontWeight: 700, color: "#fff", fontSize: 16, marginBottom: 6 }}>
                           {upcoming.title}
                         </div>
-                        <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 4 }}>
+                        <div style={{ fontSize: 13, color: "rgba(255,255,255,0.85)", fontWeight: 500 }}>
                           {new Date(upcoming.date + "T00:00:00").toLocaleDateString("en-US", {
                             weekday: "short", month: "short", day: "numeric"
-                          })} · {upcoming.time}
+                          })} at {upcoming.time}
                         </div>
                       </div>
                     )

@@ -16,7 +16,7 @@ function ProctoringBadge({ faceStatus, violations }) {
     uncertain:   { color: '#eab308', bg: 'rgba(234,179,8,0.10)',  dot: '#eab308', label: 'Face unclear' },
     no_face:     { color: '#ef4444', bg: 'rgba(239,68,68,0.10)',  dot: '#ef4444', label: 'No face detected' },
     multiple:    { color: '#ef4444', bg: 'rgba(239,68,68,0.10)',  dot: '#ef4444', label: 'Multiple faces' },
-    unavailable: { color: '#6b7280', bg: 'rgba(107,114,128,0.10)', dot: '#6b7280', label: 'Recording only' },
+    unavailable: { color: '#ef4444', bg: 'rgba(239,68,68,0.10)',  dot: '#ef4444', label: 'Camera required' },
   }
   const s = statusMap[faceStatus] || statusMap.unavailable
 
@@ -130,59 +130,100 @@ function ViolationWarning({ type, violations, max, onDismiss }) {
   )
 }
 
-// ── Face Proctor (local weights, robust loading) ─────────────
-function FaceProctor({ videoRef, faceStatus, setFaceStatus, addViolation, onReady }) {
+// ── Face Proctor (MANDATORY, with 3‑photo capture) ─────────────
+function FaceProctor({ videoRef, faceStatus, setFaceStatus, addViolation, onReady, submissionId, examDuration }) {
   const canvasRef = useRef(null)
 
+  // Helper to capture and send photo with stage info
+  const captureAndSend = useCallback(async (stage) => {
+    if (!videoRef.current || !submissionId) return
+    try {
+      const canvas = document.createElement('canvas')
+      canvas.width = 320
+      canvas.height = 240
+      const ctx = canvas.getContext('2d')
+      ctx.drawImage(videoRef.current, 0, 0, 320, 240)
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.6)
+      await fetch(`${BASE}/exam/capture_photo.php`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ submission_id: submissionId, image: dataUrl, stage }),
+      }).catch(e => console.warn('Photo upload failed', e))
+    } catch (e) {}
+  }, [videoRef, submissionId])
+
   useEffect(() => {
+    let stream = null
+    let interval = null
+    let midTimer = null, endTimer = null
+
     const startCamera = async () => {
-      let stream = null
       try {
         stream = await navigator.mediaDevices.getUserMedia({ video: { width: 320, height: 240 } })
         if (videoRef.current) {
           videoRef.current.srcObject = stream
           await videoRef.current.play()
         }
-      } catch {
+      } catch (e) {
         setFaceStatus('unavailable')
-        onReady()
+        alert('Camera access is required for this exam. Please allow camera and reload.')
         return
       }
 
-      // Load face‑api models from local /weights folder
-      try {
-        await faceapi.nets.tinyFaceDetector.loadFromUri('/weights')
-        console.log('face‑api models loaded successfully')
-      } catch (e) {
-        console.warn('face‑api models failed, trying built‑in FaceDetector', e)
+      // Load face detection models
+      if (typeof faceapi === 'undefined' && typeof window.faceapi === 'undefined') {
         setFaceStatus('unavailable')
-        onReady()
+        console.error('face-api.js not loaded — check /face-api.min.js in public/')
+        onReady() // still let exam proceed
+        return
+      }
+      // face-api.js sets both faceapi and window.faceapi — use whichever is available
+      const fa = (typeof faceapi !== 'undefined') ? faceapi : window.faceapi
+
+      try {
+        // Use local weights from /weights folder in public
+        await fa.nets.tinyFaceDetector.loadFromUri('/weights')
+      } catch (e) {
+        setFaceStatus('unavailable')
+        console.error('Failed to load models:', e)
+        onReady() // still proceed
         return
       }
 
       const displaySize = { width: 160, height: 120 }
-      const canvas = canvasRef.current
-      if (canvas) faceapi.matchDimensions(canvas, displaySize)
+      if (canvasRef.current) fa.matchDimensions(canvasRef.current, displaySize)
 
       setFaceStatus('loading')
+      // Allow a short buffer for first detections, then enable exam
       setTimeout(() => {
-        // After a short delay to show loading status, begin detection
         setFaceStatus('checking')
-        onReady()
-        console.log('Face detection started')
+        onReady()   // Exam starts now – face violations will be recorded
+
+        // Schedule three photos based on exam duration
+        const totalSeconds = (examDuration || 30) * 60
+        if (totalSeconds > 0 && submissionId) {
+          // 1. Start: capture immediately
+          captureAndSend('start')
+
+          // 2. Mid: at 50% of total time
+          midTimer = setTimeout(() => captureAndSend('mid'), totalSeconds * 0.5 * 1000)
+
+          // 3. End: at 90% of total time (near submission)
+          endTimer = setTimeout(() => captureAndSend('end'), totalSeconds * 0.9 * 1000)
+        }
       }, 1500)
 
       const detect = async () => {
         if (!videoRef.current || videoRef.current.readyState < 2) return
         try {
-          const options = new faceapi.TinyFaceDetectorOptions({ inputSize: 160, scoreThreshold: 0.4 })
-          const result = await faceapi.detectSingleFace(videoRef.current, options)
+          const options = new fa.TinyFaceDetectorOptions({ inputSize: 160, scoreThreshold: 0.4 })
+          const result = await fa.detectSingleFace(videoRef.current, options)
           if (canvasRef.current) {
             const ctx = canvasRef.current.getContext('2d')
             ctx.clearRect(0, 0, displaySize.width, displaySize.height)
             if (result) {
-              const resized = faceapi.resizeResults([result], displaySize)
-              faceapi.draw.drawDetections(canvasRef.current, resized)
+              const resized = fa.resizeResults([result], displaySize)
+              fa.draw.drawDetections(canvasRef.current, resized)
             }
           }
           if (!result) {
@@ -203,20 +244,26 @@ function FaceProctor({ videoRef, faceStatus, setFaceStatus, addViolation, onRead
               addViolation('face')
             }
           }
-        } catch {
+        } catch (err) {
+          console.error('Detection error:', err)
           setFaceStatus('unavailable')
         }
       }
 
-      const interval = setInterval(detect, 800)
-      return () => clearInterval(interval)
+      interval = setInterval(detect, 800)
     }
 
-    startCamera().catch(() => {
-      setFaceStatus('unavailable')
-      onReady()
-    })
-  }, [])
+    startCamera()
+
+    return () => {
+      if (interval) clearInterval(interval)
+      if (midTimer) clearTimeout(midTimer)
+      if (endTimer) clearTimeout(endTimer)
+      if (stream) {
+        stream.getTracks().forEach(track => track.stop())
+      }
+    }
+  }, [submissionId, examDuration, addViolation, setFaceStatus, onReady, videoRef, captureAndSend])
 
   const borderColor = {
     loading: '#f59e0b',
@@ -224,8 +271,8 @@ function FaceProctor({ videoRef, faceStatus, setFaceStatus, addViolation, onRead
     uncertain: '#eab308',
     no_face: '#ef4444',
     checking: '#f59e0b',
-    unavailable: '#6b7280',
-  }[faceStatus] || '#6b7280'
+    unavailable: '#ef4444',
+  }[faceStatus] || '#ef4444'
 
   return (
     <div style={{
@@ -252,13 +299,13 @@ function FaceProctor({ videoRef, faceStatus, setFaceStatus, addViolation, onRead
           width: 6, height: 6, borderRadius: '50%', background: '#ef4444',
           animation: 'proc-pulse 1.5s infinite',
         }} />
-        REC
+        PROCTOR
       </div>
     </div>
   )
 }
 
-// ── Wandering Eye ─────────────────────────────────────────────
+// ── Wandering Eye (fun UI element) ─────────────────────────────
 function WanderingEye() {
   const eyeRef = useRef(null)
   const [pos, setPos] = useState({ x: 0, y: 0 })
@@ -311,7 +358,7 @@ function WanderingEye() {
   )
 }
 
-// ── Main ExamSession ──────────────────────────────────────────
+// ── Main ExamSession Component ──────────────────────────────────
 function ExamSession() {
   const { examId } = useParams()
   const navigate = useNavigate()
@@ -335,58 +382,86 @@ function ExamSession() {
   const [examStarted, setExamStarted] = useState(false)
 
   const violationsRef = useRef(0)
-  const violationsEnabled = useRef(false)
   const submissionId = localStorage.getItem('submission_id')
-  const studentId = localStorage.getItem('user_id')
+  const studentId    = localStorage.getItem('user_id')
 
-  // Fetch exam data
+  // ── Fetch exam data + shuffle options client‑side ────────────
   useEffect(() => {
-    fetch(`${BASE}/exam/get_exam.php?exam_id=${examId}&include_questions=1`)
+    const url = `${BASE}/exam/get_exam.php?exam_id=${examId}&include_questions=1` +
+                (submissionId ? `&submission_id=${submissionId}` : '')
+    
+    // Robust Fisher-Yates shuffle
+    const shuffleArray = (array) => {
+      const arr = [...array]
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[arr[j] ? j : i]] = [arr[arr[j] ? j : i], arr[i]]
+      }
+      return arr
+    }
+
+    fetch(url)
       .then(r => r.json())
       .then(data => {
         if (data.success) {
           setExam(data.exam)
-          setQuestions(data.questions || [])
+          
+          // Shuffle questions AND their options
+          // Note: Backend might already provide shuffled data if submission_id is used,
+          // but we apply robust client-side shuffle as a final layer if needed.
+          const processedQuestions = (data.questions || []).map(q => ({
+            ...q,
+            // Re-shuffle options and clear original labels to ensure student sees A, B, C, D
+            options: shuffleArray(q.options || [])
+          }))
+          
+          setQuestions(processedQuestions)
           setTimeLeft((data.exam.duration_minutes || 30) * 60)
+          localStorage.setItem('passing_grade', data.exam.passing_grade ?? 50)
         } else {
           setFetchErr(data.message || 'Could not load exam.')
         }
       })
       .catch(() => setFetchErr('Could not connect to server.'))
       .finally(() => setLoading(false))
-  }, [examId])
+  }, [examId, submissionId])
 
-  // Called by FaceProctor when ready → enable violations & fullscreen & start timer
   const handleCameraReady = useCallback(() => {
-    violationsEnabled.current = true
     setExamStarted(true)
-    try { document.documentElement.requestFullscreen() } catch {}
+    // Enforce fullscreen immediately
+    try { 
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen() 
+      }
+    } catch (err) {
+      console.warn('Fullscreen request failed:', err)
+    }
   }, [])
 
-  // Fullscreen change listener
+  // ── Fullscreen enforcement (mandatory) ───────────────────────
   useEffect(() => {
     const onFSChange = () => {
-      if (!document.fullscreenElement && !submitRef.current && violationsEnabled.current) {
+      if (!document.fullscreenElement && !submitRef.current && examStarted) {
         addViolation('fullscreen')
       }
     }
     document.addEventListener('fullscreenchange', onFSChange)
     return () => document.removeEventListener('fullscreenchange', onFSChange)
-  }, [])
+  }, [examStarted])
 
-  // Tab / visibility detection
+  // ── Tab / visibility detection ───────────────────────────────
   useEffect(() => {
-    const onVisChange = () => { if (document.hidden && !submitRef.current) addViolation('tab') }
-    const onBlur = () => { if (!submitRef.current) addViolation('blur') }
+    const onVisChange = () => { if (document.hidden && !submitRef.current && examStarted) addViolation('tab') }
+    const onBlur = () => { if (!submitRef.current && examStarted) addViolation('blur') }
     document.addEventListener('visibilitychange', onVisChange)
     window.addEventListener('blur', onBlur)
     return () => {
       document.removeEventListener('visibilitychange', onVisChange)
       window.removeEventListener('blur', onBlur)
     }
-  }, [])
+  }, [examStarted])
 
-  // Block copy / paste / right-click / keyboard shortcuts
+  // ── Block copy / paste / right-click / keyboard shortcuts ────
   useEffect(() => {
     const blockCopy = (e) => { e.preventDefault(); addViolation('copy') }
     const blockContext = (e) => e.preventDefault()
@@ -413,23 +488,24 @@ function ExamSession() {
   // DevTools detection
   useEffect(() => {
     const checkDevTools = () => {
-      if (window.outerWidth - window.innerWidth > 160 || window.outerHeight - window.innerHeight > 160) {
+      if ((window.outerWidth - window.innerWidth > 160 || window.outerHeight - window.innerHeight > 160) && examStarted) {
         addViolation('devtools')
       }
     }
     const id = setInterval(checkDevTools, 2000)
     return () => clearInterval(id)
-  }, [])
+  }, [examStarted])
 
   // Violation handler
   const addViolation = useCallback((type) => {
-    if (submitRef.current || lockedOut || !violationsEnabled.current) return
+    if (submitRef.current || lockedOut || !examStarted) return
     violationsRef.current += 1
     const newCount = violationsRef.current
     setViolations(newCount)
     setWarningType(type)
 
-    fetch(`${BASE}/log_violation.php`, {
+    // Correct path to log_violation.php
+    fetch(`${BASE}/teacher/log_violation.php`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ submission_id: submissionId, student_id: studentId, exam_id: examId, type, count: newCount }),
     }).catch(() => {})
@@ -438,7 +514,7 @@ function ExamSession() {
       setLockedOut(true)
       setTimeout(() => { handleSubmit(true) }, 2000)
     }
-  }, [submissionId, studentId, examId, lockedOut])
+  }, [submissionId, studentId, examId, lockedOut, examStarted])
 
   const dismissWarning = async () => {
     if (warningType === 'fullscreen') {
@@ -447,7 +523,7 @@ function ExamSession() {
     setWarningType(null)
   }
 
-  // Timer (only starts after examStarted)
+  // Timer
   useEffect(() => {
     if (!examStarted || timeLeft <= 0 || loading) return
     timerRef.current = setInterval(() => {
@@ -473,7 +549,7 @@ function ExamSession() {
   const handleSubmit = async (auto = false) => {
     if (submitRef.current) return
     if (!auto && questions.filter(q => !answers[q.question_id]).length > 0 &&
-        !window.confirm(`Submit with unanswered questions?`)) return
+        !window.confirm(`You have unanswered questions. Submit anyway?`)) return
     submitRef.current = true
     clearInterval(timerRef.current)
     setSubmitting(true)
@@ -491,18 +567,18 @@ function ExamSession() {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           submission_id: parseInt(submissionId),
-          student_id: parseInt(studentId),
-          exam_id: parseInt(examId),
-          answers: answersArray,
-          violations: violationsRef.current,
+          student_id:    parseInt(studentId),
+          exam_id:       parseInt(examId),
+          answers:       answersArray,
+          violations:    violationsRef.current,
         }),
       })
       const data = await res.json()
       if (data.success) {
-        localStorage.setItem('last_score', data.score)
-        localStorage.setItem('last_total', data.total_points)
-        localStorage.setItem('last_percentage', data.percentage)
-        localStorage.setItem('last_exam_title', exam?.title || '')
+        localStorage.setItem('last_score',      data.score)
+        localStorage.setItem('last_total',       data.total_points)
+        localStorage.setItem('last_percentage',  data.percentage)
+        localStorage.setItem('last_exam_title',  exam?.title || '')
         navigate(`/exam/${examId}/complete`)
       } else {
         alert('Submission failed: ' + data.message)
@@ -530,174 +606,272 @@ function ExamSession() {
     </div>
   )
 
+  const answeredCount   = Object.keys(answers).length
+  const allAnswered     = answeredCount === questions.length
   const currentQuestion = questions[currentIndex]
-  const answeredCount = Object.keys(answers).length
-  const allAnswered = answeredCount === questions.length
-  const timerColor = timeLeft < 300 ? '#ef4444' : timeLeft < 600 ? '#f59e0b' : '#1d4ed8'
+  const isLowTime       = timeLeft > 0 && timeLeft < 60
+  const timerColor      = timeLeft < 300 ? '#ef4444' : timeLeft < 600 ? '#f59e0b' : '#1d4ed8'
 
   return (
     <div style={{ minHeight: '100vh', background: '#f0f2f5', display: 'flex', fontFamily: "'DM Sans', sans-serif", userSelect: 'none' }}>
-      {warningType && !submitRef.current && (
-        <ViolationWarning type={warningType} violations={violations} max={MAX_VIOLATIONS} onDismiss={dismissWarning} />
+      {isLowTime && (
+        <div style={{
+          position: 'fixed', top: 0, left: 0, right: 0, zIndex: 1000,
+          background: '#ef4444', color: 'white', textAlign: 'center',
+          padding: '4px 0', fontSize: 11, fontWeight: 800, textTransform: 'uppercase',
+          letterSpacing: 1, animation: 'low-time-pulse 1s infinite'
+        }}>
+          ⚠️ Time Critical: Less than a minute remaining!
+        </div>
       )}
 
-      <WanderingEye />
+      {/* Always render FaceProctor so it can initialize */}
       <FaceProctor
         videoRef={videoRef}
         faceStatus={faceStatus}
         setFaceStatus={setFaceStatus}
         addViolation={addViolation}
         onReady={handleCameraReady}
+        submissionId={submissionId}
+        examDuration={exam?.duration_minutes || 30}
       />
 
-      <aside style={{
-        width: 220, minHeight: '100vh', background: '#0f172a', display: 'flex', flexDirection: 'column',
-        padding: '20px 14px', position: 'fixed', left: 0, top: 0, zIndex: 10,
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 20, padding: '0 4px' }}>
-          <div style={{ width: 26, height: 26, background: '#1d4ed8', borderRadius: 7, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <Icon.ExamSphere style={{ width: 16, height: 16, color: 'white' }} />
-          </div>
-          <span style={{ color: 'white', fontWeight: 700, fontSize: 14, fontFamily: "'Outfit',sans-serif" }}>
-            Exam<span style={{ color: '#60a5fa' }}>Sphere</span>
-          </span>
+      {/* Wait for camera & face detection to start exam */}
+      {!examStarted ? (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 20 }}>
+          <div style={{ width: 50, height: 50, border: '4px solid #e5e7eb', borderTopColor: '#1d4ed8', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
+          <p style={{ color: '#64748b', fontSize: 14, textAlign: 'center' }}>Initialising secure proctoring…<br/>Please allow camera access.</p>
+          <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
         </div>
-
-        <div style={{ marginBottom: 16, padding: '0 4px' }}>
-          <ProctoringBadge faceStatus={faceStatus} violations={violations} />
-        </div>
-
-        {!examStarted && (
-          <div style={{ background: 'rgba(255,255,255,0.05)', borderRadius: 12, padding: 16, color: 'rgba(255,255,255,0.7)', fontSize: 13, textAlign: 'center', marginBottom: 16 }}>
-            Preparing secure environment…<br />
-            <span style={{ fontSize: 11, opacity: 0.7 }}>Face detection is loading</span>
-          </div>
-        )}
-
-        <p style={{ color: 'rgba(255,255,255,0.3)', fontSize: 9, fontWeight: 600, letterSpacing: 1.2, textTransform: 'uppercase', padding: '0 6px', marginBottom: 10 }}>Questions</p>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
-          {questions.map((q, i) => {
-            const answered = !!answers[q.question_id]
-            const active = i === currentIndex
-            return (
-              <button key={q.question_id} onClick={() => setCurrentIndex(i)}
-                style={{
-                  aspectRatio: '1', borderRadius: 8, border: 'none', cursor: 'pointer',
-                  fontSize: 11, fontWeight: 700, transition: 'all .15s',
-                  background: active ? '#1d4ed8' : answered ? 'rgba(29,78,216,0.35)' : 'rgba(255,255,255,0.07)',
-                  color: active ? 'white' : answered ? '#93c5fd' : 'rgba(255,255,255,0.35)',
-                  outline: active ? '2px solid #60a5fa' : 'none', outlineOffset: 2,
-                }}>
-                {i + 1}
-              </button>
-            )
-          })}
-        </div>
-
-        <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 6, padding: '0 4px' }}>
-          {[{ color: '#1d4ed8', label: 'Current' }, { color: 'rgba(29,78,216,.35)', label: 'Answered' }, { color: 'rgba(255,255,255,.07)', label: 'Unanswered' }].map(l => (
-            <div key={l.label} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <div style={{ width: 10, height: 10, borderRadius: 3, background: l.color }} />
-              <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)' }}>{l.label}</span>
+      ) : (
+        <>
+          <WanderingEye />
+          {/* Sidebar */}
+          <aside style={{
+            width: 220, minHeight: '100vh', background: '#0f172a',
+            display: 'flex', flexDirection: 'column', padding: '20px 14px',
+            position: 'fixed', left: 0, top: 0, zIndex: 10,
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 20, padding: '0 4px' }}>
+              <div style={{ width: 26, height: 26, background: '#1d4ed8', borderRadius: 7, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Icon.ExamSphere style={{ width: 16, height: 16, color: 'white' }} />
+              </div>
+              <span style={{ color: 'white', fontWeight: 700, fontSize: 14, fontFamily: "'Outfit',sans-serif" }}>
+                Exam<span style={{ color: '#60a5fa' }}>Sphere</span>
+              </span>
             </div>
-          ))}
-        </div>
 
-        <div style={{ marginTop: 'auto', padding: '0 4px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
-            <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)' }}>Progress</span>
-            <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.6)', fontWeight: 600 }}>{answeredCount}/{questions.length}</span>
-          </div>
-          <div style={{ height: 4, background: 'rgba(255,255,255,0.08)', borderRadius: 4, overflow: 'hidden' }}>
-            <div style={{ height: '100%', background: '#1d4ed8', borderRadius: 4, width: `${answeredCount / questions.length * 100}%`, transition: 'width .3s' }} />
-          </div>
-          {violations > 0 && (
-            <div style={{ marginTop: 12, padding: '8px 10px', borderRadius: 8, background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.2)', fontSize: 11, color: '#fca5a5', fontWeight: 600, textAlign: 'center' }}>
-              {violations} violation{violations !== 1 ? 's' : ''} logged
+            <div style={{ marginBottom: 16, padding: '0 4px' }}>
+              <ProctoringBadge faceStatus={faceStatus} violations={violations} />
             </div>
-          )}
-        </div>
-      </aside>
 
-      <main style={{ marginLeft: 220, flex: 1, display: 'flex', flexDirection: 'column' }}>
-        <header style={{ background: 'white', borderBottom: '1px solid #e5e7eb', padding: '14px 32px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'sticky', top: 0, zIndex: 5, boxShadow: '0 1px 4px rgba(0,0,0,0.05)' }}>
-          <div>
-            <h1 style={{ fontSize: 16, fontWeight: 700, color: '#0f172a', fontFamily: "'Outfit',sans-serif" }}>{exam?.title}</h1>
-            <p style={{ fontSize: 12, color: '#94a3b8', marginTop: 1 }}>Question {currentIndex + 1} of {questions.length}</p>
-          </div>
-          <div style={{ textAlign: 'center' }}>
-            <p style={{ fontSize: 10, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 2 }}>Time Remaining</p>
-            <p style={{ fontSize: 28, fontWeight: 800, color: timerColor, fontFamily: "'Outfit',sans-serif", letterSpacing: -0.5, lineHeight: 1 }}>
-              {examStarted ? formatTime(timeLeft) : '--:--'}
-            </p>
-          </div>
-        </header>
-        <div style={{ height: 3, background: '#f0f2f5' }}>
-          <div style={{ height: '100%', background: timerColor, width: `${(timeLeft / ((exam?.duration_minutes || 30) * 60)) * 100}%`, transition: 'width 1s linear, background .5s' }} />
-        </div>
+            <p style={{ color: 'rgba(255,255,255,0.3)', fontSize: 9, fontWeight: 600, letterSpacing: 1.2, textTransform: 'uppercase', padding: '0 6px', marginBottom: 10 }}>Questions</p>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6, padding: '0 2px' }}>
+              {questions.map((q, i) => {
+                const answered = !!answers[q.question_id]
+                const active   = i === currentIndex
+                return (
+                  <button key={q.question_id} onClick={() => setCurrentIndex(i)}
+                    style={{
+                      aspectRatio: '1', borderRadius: 8, border: 'none', cursor: 'pointer',
+                      fontSize: 11, fontWeight: 700, transition: 'all .15s',
+                      background: active ? '#1d4ed8' : answered ? 'rgba(29,78,216,0.35)' : 'rgba(255,255,255,0.07)',
+                      color: active ? 'white' : answered ? '#93c5fd' : 'rgba(255,255,255,0.35)',
+                      outline: active ? '2px solid #60a5fa' : 'none', outlineOffset: 2,
+                    }}>
+                    {i + 1}
+                  </button>
+                )
+              })}
+            </div>
 
-        <div style={{ flex: 1, padding: '32px', maxWidth: 720, margin: '0 auto', width: '100%' }}>
-          {currentQuestion && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-              <div style={{ background: 'white', borderRadius: 16, border: '1px solid #e5e7eb', padding: '28px 28px 24px', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
-                  <span style={{ background: '#1d4ed8', color: 'white', fontSize: 11, fontWeight: 700, padding: '3px 12px', borderRadius: 20 }}>Question {currentIndex + 1}</span>
-                  <span style={{ fontSize: 12, color: '#94a3b8' }}>{currentQuestion.points} pts</span>
-                  {currentQuestion.difficulty && (
-                    <span style={{ fontSize: 11, fontWeight: 700, color: { easy:'#10b981', medium:'#f59e0b', hard:'#ef4444' }[currentQuestion.difficulty], background: { easy:'rgba(16,185,129,.10)', medium:'rgba(245,158,11,.10)', hard:'rgba(239,68,68,.10)' }[currentQuestion.difficulty], padding: '2px 8px', borderRadius: 20, textTransform: 'capitalize' }}>{currentQuestion.difficulty}</span>
-                  )}
+            <div style={{ marginTop: 16, padding: '0 4px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+              {[
+                { color: '#1d4ed8',           label: 'Current'    },
+                { color: 'rgba(29,78,216,.35)', label: 'Answered' },
+                { color: 'rgba(255,255,255,.07)', label: 'Unanswered' },
+              ].map(l => (
+                <div key={l.label} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <div style={{ width: 10, height: 10, borderRadius: 3, background: l.color, flexShrink: 0 }} />
+                  <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)' }}>{l.label}</span>
                 </div>
-                <p style={{ fontSize: 15, color: '#1e293b', lineHeight: 1.7, fontWeight: 500 }}>{currentQuestion.question_text}</p>
-              </div>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                {currentQuestion.options?.map((opt, i) => {
-                  const selected = answers[currentQuestion.question_id] === opt.option_id
-                  const label = opt.option_label || String.fromCharCode(65 + i)
-                  return (
-                    <button key={opt.option_id} onClick={() => handleSelectAnswer(opt.option_id)}
-                      style={{
-                        display: 'flex', alignItems: 'center', gap: 16, padding: '14px 18px', borderRadius: 12, textAlign: 'left',
-                        border: selected ? '2px solid #1d4ed8' : '2px solid #e5e7eb',
-                        background: selected ? '#eff6ff' : 'white', cursor: 'pointer', transition: 'all .15s',
-                        boxShadow: selected ? '0 0 0 3px rgba(29,78,216,0.08)' : 'none',
-                      }}>
-                      <span style={{ width: 36, height: 36, borderRadius: '50%', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 700, background: selected ? '#1d4ed8' : '#f1f5f9', color: selected ? 'white' : '#64748b' }}>
-                        {selected ? '✓' : label}
-                      </span>
-                      <span style={{ fontSize: 14, fontWeight: selected ? 600 : 400, color: selected ? '#1e3a8a' : '#374151' }}>{opt.option_text}</span>
-                    </button>
-                  )
-                })}
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 8 }}>
-                <button onClick={() => setCurrentIndex(i => Math.max(0, i - 1))} disabled={currentIndex === 0}
-                  style={{ padding: '10px 22px', borderRadius: 10, fontSize: 13, fontWeight: 600, background: '#f1f5f9', color: '#64748b', border: 'none', cursor: 'pointer', opacity: currentIndex === 0 ? 0.4 : 1, fontFamily: "'DM Sans',sans-serif" }}>
-                  ← Back
-                </button>
-                <span style={{ fontSize: 12, color: '#94a3b8' }}>{answeredCount} of {questions.length} answered</span>
-                {currentIndex < questions.length - 1 ? (
-                  <button onClick={() => setCurrentIndex(i => i + 1)}
-                    style={{ padding: '10px 22px', borderRadius: 10, fontSize: 13, fontWeight: 600, background: '#1d4ed8', color: 'white', border: 'none', cursor: 'pointer', fontFamily: "'DM Sans',sans-serif" }}>
-                    Next →
-                  </button>
-                ) : (
-                  <button onClick={() => handleSubmit(false)} disabled={submitting}
-                    style={{ padding: '10px 22px', borderRadius: 10, fontSize: 13, fontWeight: 700, background: allAnswered ? '#10b981' : '#64748b', color: 'white', border: 'none', cursor: submitting ? 'not-allowed' : 'pointer', fontFamily: "'DM Sans',sans-serif", opacity: submitting ? 0.7 : 1 }}>
-                    {submitting ? 'Submitting…' : 'Submit Exam'}
-                  </button>
-                )}
-              </div>
+              ))}
             </div>
-          )}
-        </div>
-      </main>
+
+            <div style={{ marginTop: 'auto', padding: '0 4px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+                <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)' }}>Progress</span>
+                <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.6)', fontWeight: 600 }}>
+                  {answeredCount}/{questions.length}
+                </span>
+              </div>
+              <div style={{ height: 4, background: 'rgba(255,255,255,0.08)', borderRadius: 4, overflow: 'hidden' }}>
+                <div style={{
+                  height: '100%', background: '#1d4ed8', borderRadius: 4,
+                  width: `${questions.length ? (answeredCount / questions.length) * 100 : 0}%`,
+                  transition: 'width .3s',
+                }} />
+              </div>
+
+              {violations > 0 && (
+                <div style={{
+                  marginTop: 12, padding: '8px 10px', borderRadius: 8,
+                  background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.2)',
+                  fontSize: 11, color: '#fca5a5', fontWeight: 600, textAlign: 'center',
+                }}>
+                  {violations} violation{violations !== 1 ? 's' : ''} logged
+                </div>
+              )}
+            </div>
+          </aside>
+
+          {/* Main content */}
+          <main style={{ marginLeft: 220, flex: 1, display: 'flex', flexDirection: 'column' }}>
+            <header style={{
+              background: 'white', borderBottom: '1px solid #e5e7eb',
+              padding: '14px 32px', display: 'flex', alignItems: 'center',
+              justifyContent: 'space-between', position: 'sticky', top: 0, zIndex: 5,
+              boxShadow: '0 1px 4px rgba(0,0,0,0.05)',
+            }}>
+              <div>
+                <h1 style={{ fontSize: 16, fontWeight: 700, color: '#0f172a', fontFamily: "'Outfit',sans-serif" }}>
+                  {exam?.title}
+                </h1>
+                <p style={{ fontSize: 12, color: '#94a3b8', marginTop: 1 }}>
+                  Question {currentIndex + 1} of {questions.length}
+                </p>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: 24 }}>
+                <div style={{ textAlign: 'center' }}>
+                  <p style={{ fontSize: 10, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 2 }}>
+                    Time Remaining
+                  </p>
+                  <p style={{ fontSize: 28, fontWeight: 800, color: timerColor, fontFamily: "'Outfit',sans-serif", letterSpacing: -0.5, lineHeight: 1 }}>
+                    {examStarted ? formatTime(timeLeft) : '--:--'}
+                  </p>
+                </div>
+              </div>
+            </header>
+
+            <div style={{ height: 3, background: '#f0f2f5' }}>
+              <div style={{
+                height: '100%', background: timerColor,
+                width: `${(timeLeft / ((exam?.duration_minutes || 30) * 60)) * 100}%`,
+                transition: 'width 1s linear, background .5s',
+              }} />
+            </div>
+
+            <div style={{ flex: 1, padding: '32px', maxWidth: 720, margin: '0 auto', width: '100%' }}>
+              {currentQuestion && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+                  <div style={{
+                    background: 'white', borderRadius: 16,
+                    border: '1px solid #e5e7eb', padding: '28px 28px 24px',
+                    boxShadow: '0 2px 8px rgba(0,0,0,0.05)',
+                  }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
+                      <span style={{ background: '#1d4ed8', color: 'white', fontSize: 11, fontWeight: 700, padding: '3px 12px', borderRadius: 20 }}>
+                        Question {currentIndex + 1}
+                      </span>
+                      <span style={{ fontSize: 12, color: '#94a3b8' }}>{currentQuestion.points} pts</span>
+                      {currentQuestion.difficulty && (() => {
+                        const dc = { easy: { c: '#10b981', bg: 'rgba(16,185,129,.10)' }, medium: { c: '#f59e0b', bg: 'rgba(245,158,11,.10)' }, hard: { c: '#ef4444', bg: 'rgba(239,68,68,.10)' } }[currentQuestion.difficulty]
+                        return dc ? (
+                          <span style={{ fontSize: 11, fontWeight: 700, color: dc.c, background: dc.bg, padding: '2px 8px', borderRadius: 20, textTransform: 'capitalize' }}>
+                            {currentQuestion.difficulty}
+                          </span>
+                        ) : null
+                      })()}
+                    </div>
+                    <p style={{ fontSize: 15, color: '#1e293b', lineHeight: 1.7, fontWeight: 500 }}>
+                      {currentQuestion.question_text}
+                    </p>
+                  </div>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    {currentQuestion.options?.map((opt, idx) => {
+                      const selected = answers[currentQuestion.question_id] === opt.option_id
+                      const label = String.fromCharCode(65 + idx) // A, B, C, D based on shuffled order
+                      return (
+                        <button key={opt.option_id} onClick={() => handleSelectAnswer(opt.option_id)}
+                          style={{
+                            display: 'flex', alignItems: 'center', gap: 16,
+                            padding: '14px 18px', borderRadius: 12, textAlign: 'left',
+                            border: selected ? '2px solid #1d4ed8' : '2px solid #e5e7eb',
+                            background: selected ? '#eff6ff' : 'white',
+                            cursor: 'pointer', transition: 'all .15s',
+                            boxShadow: selected ? '0 0 0 3px rgba(29,78,216,0.08)' : 'none',
+                          }}>
+                          <span style={{
+                            width: 36, height: 36, borderRadius: '50%', flexShrink: 0,
+                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                            fontSize: 13, fontWeight: 700, transition: 'all .15s',
+                            background: selected ? '#1d4ed8' : '#f1f5f9',
+                            color: selected ? 'white' : '#64748b',
+                          }}>
+                            {selected ? '✓' : label}
+                          </span>
+                          <span style={{ fontSize: 14, fontWeight: selected ? 600 : 400, color: selected ? '#1e3a8a' : '#374151' }}>
+                            {opt.option_text}
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 8 }}>
+                    <button onClick={() => setCurrentIndex(i => Math.max(0, i - 1))}
+                      disabled={currentIndex === 0}
+                      style={{
+                        padding: '10px 22px', borderRadius: 10, fontSize: 13, fontWeight: 600,
+                        background: '#f1f5f9', color: '#64748b', border: 'none', cursor: 'pointer',
+                        opacity: currentIndex === 0 ? 0.4 : 1, fontFamily: "'DM Sans',sans-serif",
+                      }}>
+                      ← Back
+                    </button>
+
+                    <span style={{ fontSize: 12, color: '#94a3b8' }}>
+                      {answeredCount} of {questions.length} answered
+                    </span>
+
+                    {currentIndex < questions.length - 1 ? (
+                      <button onClick={() => setCurrentIndex(i => i + 1)}
+                        style={{
+                          padding: '10px 22px', borderRadius: 10, fontSize: 13, fontWeight: 600,
+                          background: '#1d4ed8', color: 'white', border: 'none', cursor: 'pointer',
+                          fontFamily: "'DM Sans',sans-serif",
+                        }}>
+                        Next →
+                      </button>
+                    ) : (
+                      <button onClick={() => handleSubmit(false)} disabled={submitting}
+                        style={{
+                          padding: '10px 22px', borderRadius: 10, fontSize: 13, fontWeight: 700,
+                          background: allAnswered ? '#10b981' : '#64748b',
+                          color: 'white', border: 'none', cursor: submitting ? 'not-allowed' : 'pointer',
+                          fontFamily: "'DM Sans',sans-serif", opacity: submitting ? 0.7 : 1,
+                        }}>
+                        {submitting ? 'Submitting…' : 'Submit Exam'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          </main>
+        </>
+      )}
 
       <style>{`
         @keyframes proc-pulse {
           0%, 100% { opacity: 1; transform: scale(1); }
           50% { opacity: 0.4; transform: scale(1.4); }
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @keyframes low-time-pulse {
+          0%, 100% { background: #ef4444; }
+          50% { background: #dc2626; transform: scale(1.02); }
         }
       `}</style>
     </div>

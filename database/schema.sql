@@ -196,6 +196,22 @@ CREATE TABLE password_resets (
     INDEX idx_email_expires (email, expires_at)
 );
 
+-- 1. Passing grade per exam
+ALTER TABLE exams ADD COLUMN passing_grade FLOAT NOT NULL DEFAULT 50.0 AFTER duration_minutes;
+
+-- 2. Shuffle data stored per submission
+ALTER TABLE submissions ADD COLUMN question_order TEXT NULL AFTER exam_id;
+ALTER TABLE submissions ADD COLUMN option_orders TEXT NULL AFTER question_order;
+
+-- 3. Photo capture storage
+CREATE TABLE IF NOT EXISTS exam_photos (
+    photo_id INT AUTO_INCREMENT PRIMARY KEY,
+    submission_id INT NOT NULL,
+    photo_path VARCHAR(255) NOT NULL,
+    captured_at DATETIME NOT NULL,
+    FOREIGN KEY (submission_id) REFERENCES submissions(submission_id) ON DELETE CASCADE
+);
+
 -- ============================================================
 -- ALTER STATEMENTS (run these if the DB already exists)
 -- ============================================================

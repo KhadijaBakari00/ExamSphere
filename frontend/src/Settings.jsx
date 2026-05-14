@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { useNavigate } from "react-router-dom"
+import { useNavigate, Link } from "react-router-dom"
 import "./Dashboard.css"
 import { Icon } from "./Icons"
 import { useTheme } from './ThemeContext'
@@ -27,25 +27,27 @@ function Sidebar({ active, setActive, navigate }) {
       <nav className="es-nav">
         <div className="es-nav-label">Main</div>
         {mainItems.map(item => (
-          <button
+          <Link
             key={item.label}
-            onClick={() => { setActive(item.label); navigate(item.path) }}
+            to={item.path}
             className={`es-nav-item${active === item.label ? " active" : ""}`}
+            onClick={() => setActive(item.label)}
           >
             <item.NavIcon className="es-nav-icon" />
             {item.label}
-          </button>
+          </Link>
         ))}
         <div className="es-nav-label">Account</div>
         {accountItems.map(item => (
-          <button
+          <Link
             key={item.label}
-            onClick={() => { setActive(item.label); navigate(item.path) }}
+            to={item.path}
             className={`es-nav-item${active === item.label ? " active" : ""}`}
+            onClick={() => setActive(item.label)}
           >
             <item.NavIcon className="es-nav-icon" />
             {item.label}
-          </button>
+          </Link>
         ))}
       </nav>
       <div className="es-sidebar-bottom">
@@ -73,10 +75,10 @@ export default function Settings() {
   const studentId = localStorage.getItem("user_id")
   const studentName = localStorage.getItem("first_name") || "Student"
   const [pw, setPw] = useState({ current: '', newPw: '', confirm: '' })
-  const [message, setMessage] = useState('')
+  const [message, setMessage] = useState({ text: '', type: '' })
   const [saving, setSaving] = useState(false)
   const [errors, setErrors] = useState({})
-  const { dark, toggleDark } = useTheme()
+  const { dark, toggleDark } = useTheme()   // <-- USE THEME CONTEXT
 
   const handleChangePassword = async () => {
     const e = {}
@@ -87,7 +89,7 @@ export default function Settings() {
     if (Object.keys(e).length > 0) return
 
     setSaving(true)
-    setMessage('')
+    setMessage({ text: '', type: '' })
     try {
       const res = await fetch(`${BASE}/student/change_password.php`, {
         method: 'POST',
@@ -101,13 +103,14 @@ export default function Settings() {
       })
       const data = await res.json()
       if (data.success) {
-        setMessage('Password updated successfully.')
+        setMessage({ text: 'Password updated successfully.', type: 'success' })
         setPw({ current: '', newPw: '', confirm: '' })
+        setErrors({})
       } else {
-        setMessage(data.message || 'Failed')
+        setMessage({ text: data.message || 'Failed to update password.', type: 'error' })
       }
-    } catch {
-      setMessage('Server error.')
+    } catch (err) {
+      setMessage({ text: 'Server error. Please try again later.', type: 'error' })
     }
     setSaving(false)
   }
@@ -125,49 +128,57 @@ export default function Settings() {
             <h1 className="es-page-title">Settings</h1>
             <p className="es-page-sub">Manage your account security and preferences.</p>
 
-            {/* ── Change Password ── */}
             <div className="neumorph-card" style={{ maxWidth: 500 }}>
               <h3 style={{ fontFamily: "'Outfit', sans-serif", fontSize: 16, marginBottom: 20 }}>
                 Change Password
               </h3>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                {['current', 'newPw', 'confirm'].map((field) => (
-                  <div key={field}>
-                    <input
-                      type="password"
-                      placeholder={
-                        field === 'current' ? 'Current Password' :
-                        field === 'newPw'   ? 'New Password' :
-                        'Confirm New Password'
-                      }
-                      value={pw[field]}
-                      onChange={e => setPw({ ...pw, [field]: e.target.value })}
-                      className="neumorph-input"
-                    />
-                    {errors[field] && (
-                      <p style={{ color: '#ef4444', fontSize: 11, marginTop: 4 }}>
-                        {errors[field]}
-                      </p>
-                    )}
-                  </div>
-                ))}
+                <div>
+                  <input
+                    type="password"
+                    placeholder="Current Password"
+                    value={pw.current}
+                    onChange={e => setPw({ ...pw, current: e.target.value })}
+                    className="neumorph-input"
+                  />
+                  {errors.current && <p style={{ color: '#ef4444', fontSize: 11, marginTop: 4 }}>{errors.current}</p>}
+                </div>
+                <div>
+                  <input
+                    type="password"
+                    placeholder="New Password (min 6 characters)"
+                    value={pw.newPw}
+                    onChange={e => setPw({ ...pw, newPw: e.target.value })}
+                    className="neumorph-input"
+                  />
+                  {errors.newPw && <p style={{ color: '#ef4444', fontSize: 11, marginTop: 4 }}>{errors.newPw}</p>}
+                </div>
+                <div>
+                  <input
+                    type="password"
+                    placeholder="Confirm New Password"
+                    value={pw.confirm}
+                    onChange={e => setPw({ ...pw, confirm: e.target.value })}
+                    className="neumorph-input"
+                  />
+                  {errors.confirm && <p style={{ color: '#ef4444', fontSize: 11, marginTop: 4 }}>{errors.confirm}</p>}
+                </div>
                 <button
                   className="neumorph-btn"
                   onClick={handleChangePassword}
                   disabled={saving}
                   style={{ alignSelf: 'flex-start' }}
                 >
-                  {saving ? 'Saving...' : 'Update Password'}
+                  {saving ? 'Updating...' : 'Update Password'}
                 </button>
-                {message && (
-                  <p style={{ fontSize: 13, color: message.includes('success') ? '#10b981' : '#ef4444' }}>
-                    {message}
+                {message.text && (
+                  <p style={{ fontSize: 13, color: message.type === 'success' ? '#10b981' : '#ef4444' }}>
+                    {message.text}
                   </p>
                 )}
               </div>
             </div>
 
-            {/* ── Dark Mode ── */}
             <div className="neumorph-card" style={{ maxWidth: 500, marginTop: 20 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div>
@@ -178,8 +189,6 @@ export default function Settings() {
                     {dark ? 'Switch to light mode' : 'Switch to dark mode'}
                   </p>
                 </div>
-
-                {/* Toggle */}
                 <div
                   onClick={toggleDark}
                   style={{

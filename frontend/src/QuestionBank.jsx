@@ -100,30 +100,34 @@ function QuestionCard({ q, onDelete }) {
       {expanded && (
         <div style={{ padding: '16px 18px 18px' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 14 }}>
-            {(q.options || []).map((opt, i) => (
-              <div key={i} style={{
-                display: 'flex', alignItems: 'center', gap: 10,
-                padding: '8px 12px', borderRadius: 8,
-                background: opt.is_correct ? 'rgba(16,185,129,0.06)' : 'var(--bg)',
-                border: `1px solid ${opt.is_correct ? 'rgba(16,185,129,0.25)' : 'var(--border)'}`,
-              }}>
-                <span style={{
-                  width: 22, height: 22, borderRadius: '50%', flexShrink: 0,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  fontSize: 10, fontWeight: 700,
-                  background: opt.is_correct ? '#10b981' : 'var(--border)',
-                  color: opt.is_correct ? 'white' : 'var(--text-muted)',
+            {(q.options || []).map((opt, i) => {
+              // Ensure is_correct is treated as boolean/number correctly
+              const isCorrect = opt.is_correct === true || opt.is_correct === 1 || opt.is_correct === "1";
+              return (
+                <div key={i} style={{
+                  display: 'flex', alignItems: 'center', gap: 10,
+                  padding: '8px 12px', borderRadius: 8,
+                  background: isCorrect ? 'rgba(16,185,129,0.06)' : 'var(--bg)',
+                  border: `1px solid ${isCorrect ? 'rgba(16,185,129,0.25)' : 'var(--border)'}`,
                 }}>
-                  {opt.is_correct ? '✓' : LABELS[i]}
-                </span>
-                <span style={{
-                  fontSize: 13, color: opt.is_correct ? '#10b981' : 'var(--text-sub)',
-                  fontWeight: opt.is_correct ? 600 : 400,
-                }}>
-                  {opt.option_text || opt.text}
-                </span>
-              </div>
-            ))}
+                  <span style={{
+                    width: 22, height: 22, borderRadius: '50%', flexShrink: 0,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    fontSize: 10, fontWeight: 700,
+                    background: isCorrect ? '#10b981' : 'var(--border)',
+                    color: isCorrect ? 'white' : 'var(--text-muted)',
+                  }}>
+                    {isCorrect ? '✓' : LABELS[i]}
+                  </span>
+                  <span style={{
+                    fontSize: 13, color: isCorrect ? '#10b981' : 'var(--text-sub)',
+                    fontWeight: isCorrect ? 600 : 400,
+                  }}>
+                    {opt.option_text || opt.text}
+                  </span>
+                </div>
+              );
+            })}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div style={{ display: 'flex', gap: 16 }}>

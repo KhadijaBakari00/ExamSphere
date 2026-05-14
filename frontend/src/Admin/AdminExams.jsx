@@ -180,6 +180,12 @@ export default function AdminExams() {
                         Results
                       </button>
                       <button
+                        onClick={() => navigate(`/teacher/edit-exam/${exam.exam_id}`)}
+                        style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-sub)', background: 'none', border: 'none', cursor: 'pointer', padding: '3px 8px', borderRadius: 6 }}
+                      >
+                        Edit
+                      </button>
+                      <button
                         onClick={() => handleDelete(exam)}
                         style={{ fontSize: 12, fontWeight: 600, color: '#ef4444', background: 'none', border: 'none', cursor: 'pointer', padding: '3px 8px', borderRadius: 6 }}
                       >

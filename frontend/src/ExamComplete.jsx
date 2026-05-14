@@ -7,22 +7,15 @@ function ExamComplete() {
   const navigate    = useNavigate()
   const { examId }  = useParams()
 
-  const score      = parseInt(localStorage.getItem('last_score')      || '0')
-  const total      = parseInt(localStorage.getItem('last_total')      || '0')
-  const percentage = parseFloat(localStorage.getItem('last_percentage') || '0')
-  const examTitle  = localStorage.getItem('last_exam_title') || 'Exam'
-  const firstName  = localStorage.getItem('first_name')      || 'Student'
-  const studentNum = localStorage.getItem('student_number')  || '—'
+  const score        = parseInt(localStorage.getItem('last_score')       || '0')
+  const total        = parseInt(localStorage.getItem('last_total')        || '0')
+  const percentage   = parseFloat(localStorage.getItem('last_percentage')  || '0')
+  const examTitle    = localStorage.getItem('last_exam_title') || 'Exam'
+  const firstName    = localStorage.getItem('first_name')      || 'Student'
+  const studentNum   = localStorage.getItem('student_number')  || '—'
+  const passingGrade = parseFloat(localStorage.getItem('passing_grade') || 50)   // ← from teacher
 
-  const getGrade = (pct) => {
-    if (pct >= 90) return { label: 'A',  color: '#10b981', bg: 'rgba(16,185,129,0.08)', border: '#10b981', message: 'Outstanding work!' }
-    if (pct >= 80) return { label: 'B',  color: '#1d4ed8', bg: 'rgba(29,78,216,0.08)',  border: '#1d4ed8', message: 'Great job!' }
-    if (pct >= 70) return { label: 'C',  color: '#eab308', bg: 'rgba(234,179,8,0.08)',  border: '#eab308', message: 'Good effort!' }
-    if (pct >= 60) return { label: 'D',  color: '#f97316', bg: 'rgba(249,115,22,0.08)', border: '#f97316', message: 'Keep practicing.' }
-    return           { label: 'F',  color: '#ef4444', bg: 'rgba(239,68,68,0.08)',       border: '#ef4444', message: 'Don\'t give up.' }
-  }
-
-  const grade = getGrade(percentage)
+  const passed = percentage >= passingGrade
 
   React.useEffect(() => {
     return () => {
@@ -31,6 +24,7 @@ function ExamComplete() {
       localStorage.removeItem('last_total')
       localStorage.removeItem('last_percentage')
       localStorage.removeItem('last_exam_title')
+      localStorage.removeItem('passing_grade')
     }
   }, [])
 
@@ -89,24 +83,26 @@ function ExamComplete() {
 
               {/* Score display */}
               <div style={{
-                borderRadius: 16, border: `2px solid ${grade.border}`,
+                borderRadius: 16, border: `2px solid ${passed ? '#10b981' : '#ef4444'}`,
                 padding: '24px 20px', textAlign: 'center',
-                background: grade.bg
+                background: passed ? 'rgba(16,185,129,0.08)' : 'rgba(239,68,68,0.08)'
               }}>
                 <div style={{
-                  fontSize: 48, fontWeight: 800, color: grade.color,
+                  fontSize: 48, fontWeight: 800,
+                  color: passed ? '#10b981' : '#ef4444',
                   fontFamily: "'Outfit', sans-serif", lineHeight: 1, marginBottom: 8
                 }}>
                   {percentage.toFixed(0)}%
                 </div>
                 <div style={{
-                  fontSize: 20, fontWeight: 700, color: grade.color,
+                  fontSize: 20, fontWeight: 700,
+                  color: passed ? '#10b981' : '#ef4444',
                   fontFamily: "'Outfit', sans-serif", marginBottom: 4
                 }}>
-                  Grade {grade.label}
+                  {passed ? 'Passed' : 'Failed'}
                 </div>
-                <p style={{ fontSize: 14, color: grade.color, fontWeight: 500 }}>
-                  {grade.message}
+                <p style={{ fontSize: 14, color: passed ? '#10b981' : '#ef4444', fontWeight: 500 }}>
+                  {passed ? 'Great work!' : 'Better luck next time.'}
                 </p>
                 <p style={{ fontSize: 13, color: 'var(--text-sub)', marginTop: 8 }}>
                   {score} / {total} points

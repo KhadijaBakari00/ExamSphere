@@ -51,12 +51,23 @@ export default function AdminUser() {
 
   const handleSave = async () => {
     if (!formData.name.trim() || !formData.email.trim()) return
+    
+    // Split name into first and last for the backend if needed, or send as is
+    const [first, ...lastParts] = formData.name.trim().split(' ')
+    const last = lastParts.join(' ') || 'User'
+
     const endpoint = editTarget
       ? `${BASE}/admin/update_user.php`
       : `${BASE}/admin/add_user.php`
-    const body = editTarget
-      ? { ...formData, user_id: editTarget.id, role: editTarget.role }
-      : formData
+      
+    const body = {
+      ...formData,
+      first_name: first,
+      last_name: last,
+      user_id: editTarget ? editTarget.id : null,
+      // Backend expects lowercase roles usually, but we check what's already there
+      role: formData.role.toLowerCase() 
+    }
 
     try {
       const res  = await fetch(endpoint, {
@@ -67,13 +78,20 @@ export default function AdminUser() {
       const data = await res.json()
       if (data.success) {
         if (editTarget) {
-          setUsers(prev => prev.map(u => u.id === editTarget.id ? { ...u, ...formData, name: formData.name } : u))
+          setUsers(prev => prev.map(u => u.id === editTarget.id ? { ...u, ...formData } : u))
         } else {
-          setUsers(prev => [...prev, { id: data.user_id, ...formData, name: formData.name, joined: new Date().toLocaleDateString('en-GB') }])
+          // Re-fetch or manually add
+          setUsers(prev => [...prev, { 
+            id: data.user_id, 
+            ...formData, 
+            joined: new Date().toLocaleDateString('en-GB') 
+          }])
         }
         setShowModal(false)
         setActionMsg(editTarget ? 'User updated.' : 'User added.')
         setTimeout(() => setActionMsg(''), 3000)
+      } else {
+        alert('Error: ' + data.message)
       }
     } catch {
       setActionMsg('Could not connect to server.')

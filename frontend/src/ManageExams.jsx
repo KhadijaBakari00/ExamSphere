@@ -191,6 +191,10 @@ export default function ManageExams() {
                               style={{ fontSize: 12, color: 'var(--accent)', background: 'none', border: 'none', cursor: 'pointer', fontWeight: 600 }}>
                               Results
                             </button>
+                            <button onClick={() => navigate(`/teacher/edit-exam/${exam.exam_id}`)}
+                              style={{ fontSize: 12, color: 'var(--text-sub)', background: 'none', border: 'none', cursor: 'pointer', fontWeight: 600 }}>
+                              Edit
+                            </button>
                             <button onClick={() => toggleStatus(exam)}
                               style={{ fontSize: 12, color: 'var(--text-sub)', background: 'none', border: 'none', cursor: 'pointer', fontWeight: 600 }}>
                               {exam.status === 'published' ? 'Unpublish' : 'Publish'}
