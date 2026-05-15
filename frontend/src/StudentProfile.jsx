@@ -2,6 +2,9 @@ import { useState, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
 import "./Dashboard.css"
 import { Icon } from "./Icons"
+import UserAvatar from "./UserAvatar"
+import ProfilePictureUpload from "./ProfilePictureUpload"
+import { setProfilePictureUrl } from "./profileUtils"
 
 const BASE = "http://localhost/ExamSphere/backend"
 
@@ -49,7 +52,7 @@ function Sidebar({ active, setActive, navigate }) {
       </nav>
       <div className="es-sidebar-bottom">
         <div className="es-user-chip">
-          <div className="es-user-avatar">{firstName[0]}</div>
+          <UserAvatar name={firstName} />
           <div style={{ minWidth: 0 }}>
             <div className="es-user-name">{firstName}</div>
             <div className="es-user-role">Student</div>
@@ -79,7 +82,12 @@ export default function StudentProfile() {
     fetch(`${BASE}/student/get_student_profile.php?student_id=${studentId}`)
       .then(r => r.json())
       .then(d => {
-        if (d.success) setProfile(d)
+        if (d.success) {
+          setProfile(d)
+          if (d.student?.profile_picture_url) {
+            setProfilePictureUrl(d.student.profile_picture_url)
+          }
+        }
       })
       .finally(() => setLoading(false))
 
@@ -95,7 +103,7 @@ export default function StudentProfile() {
         <div className="es-main">
           <header className="es-header">
             <span className="es-header-title">Profile</span>
-            <div className="es-avatar">{studentName[0]}</div>
+            <UserAvatar name={studentName} className="es-avatar" />
           </header>
           <div className="es-content">
             <h1 className="es-page-title">Student Profile</h1>
@@ -107,14 +115,13 @@ export default function StudentProfile() {
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
                 <div className="neumorph-card">
                   <div style={{ display: 'flex', alignItems: 'center', gap: 20, marginBottom: 20 }}>
-                    <div style={{
-                      width: 64, height: 64, borderRadius: '50%',
-                      background: 'var(--accent)', color: 'white',
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      fontSize: 24, fontWeight: 700, fontFamily: "'Outfit', sans-serif"
-                    }}>
-                      {profile.student.first_name[0]}{profile.student.last_name[0]}
-                    </div>
+                    <ProfilePictureUpload
+                      role="student"
+                      userId={studentId}
+                      currentUrl={profile.student.profile_picture_url || ''}
+                      initials={`${profile.student.first_name[0]}${profile.student.last_name[0]}`}
+                      size={64}
+                    />
                     <div>
                       <h2 style={{ fontFamily: "'Outfit'", fontSize: 18, fontWeight: 700, color: 'var(--text)' }}>
                         {profile.student.first_name} {profile.student.last_name}

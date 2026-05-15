@@ -11,6 +11,7 @@ header("Content-Type: application/json");
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') { exit(0); }
 
 require_once "../config/db.php";
+require_once "../config/profile_picture.php";
 
 // ── Parse input ───────────────────────────────────────────────
 $data     = json_decode(file_get_contents("php://input"), true);
@@ -48,6 +49,10 @@ function checkTable($conn, $table, $email, $password, $role) {
     // Include student number if student
     if ($role === 'student' && isset($user['student_number'])) {
         $response['student_number'] = $user['student_number'];
+    }
+
+    if (!empty($user['profile_picture_path'])) {
+        $response['profile_picture_url'] = examsphere_profile_picture_url($user['profile_picture_path']);
     }
 
     return $response;

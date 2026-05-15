@@ -2,6 +2,7 @@
 header('Content-Type: application/json');
 header('Access-Control-Allow-Origin: http://localhost:5173');
 require_once '../config/db.php';
+require_once '../config/profile_picture.php';
 
 $studentId = (int)($_GET['student_id'] ?? 0);
 if (!$studentId) {
@@ -9,12 +10,16 @@ if (!$studentId) {
     exit;
 }
 
-$stmt = $conn->prepare("SELECT student_number, first_name, last_name, email, created_at FROM students WHERE student_id = ?");
+$stmt = $conn->prepare("SELECT student_number, first_name, last_name, email, profile_picture_path, created_at FROM students WHERE student_id = ?");
 $stmt->bind_param('i', $studentId);
 $stmt->execute();
 $result = $stmt->get_result();
 $student = $result->fetch_assoc();
 $stmt->close();
+
+if ($student) {
+    $student['profile_picture_url'] = examsphere_profile_picture_url($student['profile_picture_path'] ?? null);
+}
 
 // Stats
 $totalExams = $conn->query("SELECT COUNT(*) AS cnt FROM submissions WHERE student_id = $studentId AND is_submitted = 1")->fetch_object()->cnt;

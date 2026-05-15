@@ -2,6 +2,7 @@ import { useState, useEffect } from "react"
 import { useNavigate, Link } from "react-router-dom"
 import "./Dashboard.css"
 import { Icon } from "./Icons"
+import UserAvatar from "./UserAvatar"
 import { Onboarding, HelpBot } from "./GlobalTools"
 
 const BASE = "http://localhost/ExamSphere/backend"
@@ -71,7 +72,7 @@ function Sidebar({ active, setActive, navigate }) {
       </nav>
       <div className="es-sidebar-bottom">
         <div className="es-user-chip">
-          <div className="es-user-avatar">{firstName[0]}</div>
+          <UserAvatar name={firstName} />
           <div style={{ minWidth: 0 }}>
             <div className="es-user-name">{firstName}</div>
             <div className="es-user-role">Student</div>
@@ -345,7 +346,7 @@ export default function StudentDashboard() {
 
   const studentName = localStorage.getItem("first_name") || "Student"
   const studentId = localStorage.getItem("user_id")    // NEW: get student ID
-  const role = localStorage.getItem("user_role") || "student" // Gets role for onboarding
+  const role = localStorage.getItem("role") || "student"
 
   useEffect(() => {
     const sid = studentId || ''

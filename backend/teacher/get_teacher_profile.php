@@ -2,6 +2,7 @@
 header('Content-Type: application/json');
 header('Access-Control-Allow-Origin: http://localhost:5173');
 require_once '../config/db.php';
+require_once '../config/profile_picture.php';
 
 $teacherId = (int)($_GET['teacher_id'] ?? 0);
 if (!$teacherId) {
@@ -10,7 +11,7 @@ if (!$teacherId) {
 }
 
 // Teacher details
-$stmt = $conn->prepare("SELECT teacher_id, first_name, last_name, email, created_at FROM teachers WHERE teacher_id = ?");
+$stmt = $conn->prepare("SELECT teacher_id, first_name, last_name, email, profile_picture_path, created_at FROM teachers WHERE teacher_id = ?");
 $stmt->bind_param('i', $teacherId);
 $stmt->execute();
 $result = $stmt->get_result();
@@ -19,6 +20,8 @@ if (!$row = $result->fetch_assoc()) {
     exit;
 }
 $stmt->close();
+
+$row['profile_picture_url'] = examsphere_profile_picture_url($row['profile_picture_path'] ?? null);
 
 // Activity stats
 $stats = [];

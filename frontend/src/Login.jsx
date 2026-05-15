@@ -133,6 +133,11 @@ function Login() {
         if (data.role === 'student') {
           localStorage.setItem('student_number', data.student_number)
         }
+        if (data.profile_picture_url) {
+          localStorage.setItem('profile_picture_url', data.profile_picture_url)
+        } else {
+          localStorage.removeItem('profile_picture_url')
+        }
         setMessage('Welcome, ' + data.first_name + '!')
         setMessageType('success')
         redirectByRole(data.role)

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import './Dashboard.css'
 import { Icon } from './Icons'
+import UserAvatar from './UserAvatar'
 
 const BASE = "http://localhost/ExamSphere/backend"
 
@@ -98,7 +99,7 @@ function Sidebar({ activePath, navigate }) {
       </nav>
       <div className="es-sidebar-bottom">
         <div className="es-user-chip">
-          <div className="es-user-avatar">{firstName[0]}</div>
+          <UserAvatar name={firstName} />
           <div style={{ minWidth: 0 }}>
             <div className="es-user-name">{firstName}</div>
             <div className="es-user-role">Teacher</div>

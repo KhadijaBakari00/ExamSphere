@@ -1,27 +1,40 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import '../Dashboard.css'
+import ProfilePictureUpload from '../ProfilePictureUpload'
+import { setProfilePictureUrl } from '../profileUtils'
 
 const BASE = 'http://localhost/ExamSphere/backend'
 
 export default function AdminSettings() {
   const adminId = localStorage.getItem('user_id')
   const firstName = localStorage.getItem('first_name') || 'Admin'
-  const adminEmail = localStorage.getItem('email') || 'admin@ciu.edu.tr'
 
-  // ── Tab state ────────────────────────────────────────────────
   const [activeTab, setActiveTab] = useState('Profile')
-
-  // ── Profile state (read‑only from localStorage) ──────────────
+  const [adminProfile, setAdminProfile] = useState(null)
   const [profile] = useState({
     institution: 'Cyprus International University',
     role: 'Super Admin',
   })
 
-  // ── Password change state (functional) ───────────────────────
   const [pw, setPw] = useState({ current: '', newPw: '', confirm: '' })
   const [message, setMessage] = useState('')
   const [errors, setErrors] = useState({})
   const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    if (!adminId) return
+    fetch(`${BASE}/admin/get_admin_profile.php?admin_id=${adminId}`)
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.success && d.admin) {
+          setAdminProfile(d.admin)
+          if (d.admin.profile_picture_url) {
+            setProfilePictureUrl(d.admin.profile_picture_url)
+          }
+        }
+      })
+      .catch(() => {})
+  }, [adminId])
 
   const handleChangePassword = async () => {
     const e = {}
@@ -59,6 +72,13 @@ export default function AdminSettings() {
   }
 
   const tabs = ['Profile', 'Security']
+  const displayName = adminProfile
+    ? `${adminProfile.first_name} ${adminProfile.last_name}`.trim()
+    : firstName
+  const adminEmail = adminProfile?.email || localStorage.getItem('email') || 'admin@ciu.edu.tr'
+  const initials = adminProfile
+    ? `${adminProfile.first_name?.[0] || ''}${adminProfile.last_name?.[0] || ''}`.toUpperCase()
+    : firstName[0].toUpperCase()
 
   return (
     <div className="es-content">
@@ -85,7 +105,6 @@ export default function AdminSettings() {
       )}
 
       <div className="es-card">
-        {/* Tabs */}
         <div
           style={{
             display: 'flex',
@@ -116,30 +135,19 @@ export default function AdminSettings() {
         </div>
 
         <div style={{ padding: 24 }}>
-          {/* ── Profile Tab ──────────────────────────────────────── */}
           {activeTab === 'Profile' && (
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 20, marginBottom: 24 }}>
-                <div
-                  style={{
-                    width: 64,
-                    height: 64,
-                    borderRadius: '50%',
-                    background: 'var(--accent)',
-                    color: 'white',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: 28,
-                    fontWeight: 700,
-                    fontFamily: "'Outfit', sans-serif",
-                  }}
-                >
-                  {firstName[0].toUpperCase()}
-                </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 24, marginBottom: 24, flexWrap: 'wrap' }}>
+                <ProfilePictureUpload
+                  role="admin"
+                  userId={adminId}
+                  currentUrl={adminProfile?.profile_picture_url || ''}
+                  initials={initials}
+                  size={64}
+                />
                 <div>
                   <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text)', fontFamily: "'Outfit', sans-serif" }}>
-                    {firstName}
+                    {displayName}
                   </div>
                   <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4 }}>
                     {profile.role}
@@ -155,7 +163,6 @@ export default function AdminSettings() {
             </div>
           )}
 
-          {/* ── Security Tab ───────────────────────────────────── */}
           {activeTab === 'Security' && (
             <div>
               <h2 style={{ fontSize: 18, fontWeight: 800, color: 'var(--text-main)', marginBottom: 6 }}>

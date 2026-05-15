@@ -1,5 +1,6 @@
 import { NavLink, useNavigate } from 'react-router-dom'
 import { Icon } from '../Icons'
+import UserAvatar from '../UserAvatar'
 
 function Adminnavbar() {
   const navigate = useNavigate()
@@ -40,7 +41,7 @@ function Adminnavbar() {
       </nav>
       <div className="es-sidebar-bottom">
         <div className="es-user-chip">
-          <div className="es-user-avatar">{firstName[0]}</div>
+          <UserAvatar name={firstName} />
           <div style={{ minWidth: 0 }}>
             <div className="es-user-name">{firstName}</div>
             <div className="es-user-role">Admin</div>

@@ -218,6 +218,15 @@
   color: white;
   flex-shrink: 0;
   font-family: 'Outfit', sans-serif;
+  overflow: hidden;
+}
+
+.dashboard-app .es-user-avatar img,
+.dashboard-app .es-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
 }
 
 .dashboard-app .es-user-name {
@@ -313,6 +322,7 @@
   font-family: 'Outfit', sans-serif;
   border: 2px solid transparent;
   transition: border-color 0.15s;
+  overflow: hidden;
 }
 
 .dashboard-app .es-avatar:hover {

@@ -2,6 +2,9 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import './Dashboard.css'
 import { Icon } from './Icons'
+import UserAvatar from './UserAvatar'
+import ProfilePictureUpload from './ProfilePictureUpload'
+import { setProfilePictureUrl } from './profileUtils'
 
 const BASE = "http://localhost/ExamSphere/backend"
 
@@ -34,7 +37,7 @@ function Sidebar({ navigate }) {
       </nav>
       <div className="es-sidebar-bottom">
         <div className="es-user-chip">
-          <div className="es-user-avatar">{firstName[0]}</div>
+          <UserAvatar name={firstName} />
           <div style={{ minWidth: 0 }}>
             <div className="es-user-name">{firstName}</div>
             <div className="es-user-role">Teacher</div>
@@ -80,6 +83,9 @@ export default function Profile() {
           setProfile(d.teacher)
           setForm({ first_name: d.teacher.first_name, last_name: d.teacher.last_name })
           if (d.stats) setStats(d.stats)
+          if (d.teacher?.profile_picture_url) {
+            setProfilePictureUrl(d.teacher.profile_picture_url)
+          }
         }
       })
       .catch(() => {})
@@ -175,7 +181,7 @@ export default function Profile() {
 
           <header className="es-header">
             <span className="es-header-title">Profile</span>
-            <div className="es-avatar">{firstName[0]}</div>
+            <UserAvatar name={firstName} className="es-avatar" />
           </header>
 
           <div className="es-content">
@@ -192,16 +198,13 @@ export default function Profile() {
 
                 {/* Avatar card */}
                 <div className="es-card" style={{ padding: '28px 24px', textAlign: 'center' }}>
-                  <div style={{
-                    width: 72, height: 72, borderRadius: '50%',
-                    background: 'var(--accent)', color: 'white',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    fontSize: 26, fontWeight: 700, fontFamily: "'Outfit',sans-serif",
-                    margin: '0 auto 14px',
-                    boxShadow: '0 4px 14px rgba(29,78,216,0.25)',
-                  }}>
-                    {initials}
-                  </div>
+                  <ProfilePictureUpload
+                    role="teacher"
+                    userId={teacherId}
+                    currentUrl={profile?.profile_picture_url || ''}
+                    initials={initials}
+                    size={72}
+                  />
                   <div style={{ fontFamily: "'Outfit',sans-serif", fontSize: 16, fontWeight: 700, color: 'var(--text)' }}>
                     {profile?.first_name} {profile?.last_name}
                   </div>

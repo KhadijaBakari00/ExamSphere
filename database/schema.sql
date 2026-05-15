@@ -9,6 +9,7 @@ CREATE TABLE admins (
     email VARCHAR(150) UNIQUE NOT NULL,
     password_hash TEXT NOT NULL,
     role VARCHAR(50) NOT NULL DEFAULT 'admin',
+    profile_picture_path VARCHAR(255) NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -20,6 +21,7 @@ CREATE TABLE teachers (
     last_name VARCHAR(100) NOT NULL,
     email VARCHAR(150) UNIQUE NOT NULL,
     password_hash TEXT NOT NULL,
+    profile_picture_path VARCHAR(255) NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -34,6 +36,7 @@ CREATE TABLE students (
     email VARCHAR(150) UNIQUE NOT NULL,
     password_hash TEXT NOT NULL,
     group_name VARCHAR(50),
+    profile_picture_path VARCHAR(255) NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -196,22 +199,6 @@ CREATE TABLE password_resets (
     INDEX idx_email_expires (email, expires_at)
 );
 
--- 1. Passing grade per exam
-ALTER TABLE exams ADD COLUMN passing_grade FLOAT NOT NULL DEFAULT 50.0 AFTER duration_minutes;
-
--- 2. Shuffle data stored per submission
-ALTER TABLE submissions ADD COLUMN question_order TEXT NULL AFTER exam_id;
-ALTER TABLE submissions ADD COLUMN option_orders TEXT NULL AFTER question_order;
-
--- 3. Photo capture storage
-CREATE TABLE IF NOT EXISTS exam_photos (
-    photo_id INT AUTO_INCREMENT PRIMARY KEY,
-    submission_id INT NOT NULL,
-    photo_path VARCHAR(255) NOT NULL,
-    captured_at DATETIME NOT NULL,
-    FOREIGN KEY (submission_id) REFERENCES submissions(submission_id) ON DELETE CASCADE
-);
-
 -- ============================================================
 -- ALTER STATEMENTS (run these if the DB already exists)
 -- ============================================================
@@ -235,3 +222,6 @@ CREATE TABLE IF NOT EXISTS exam_photos (
 -- ALTER TABLE submissions ADD COLUMN is_submitted BOOLEAN NOT NULL DEFAULT FALSE AFTER total_score;
 -- ALTER TABLE options ADD COLUMN option_label CHAR(1) NOT NULL AFTER question_id;
 -- ALTER TABLE answers ADD COLUMN is_correct BOOLEAN NOT NULL DEFAULT FALSE AFTER selected_option_id;
+-- ALTER TABLE students ADD COLUMN profile_picture_path VARCHAR(255) NULL AFTER group_name;
+-- ALTER TABLE teachers ADD COLUMN profile_picture_path VARCHAR(255) NULL AFTER password_hash;
+-- ALTER TABLE admins ADD COLUMN profile_picture_path VARCHAR(255) NULL AFTER role;

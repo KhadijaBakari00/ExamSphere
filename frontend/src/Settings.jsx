@@ -1,8 +1,11 @@
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useNavigate, Link } from "react-router-dom"
 import "./Dashboard.css"
 import { Icon } from "./Icons"
 import { useTheme } from './ThemeContext'
+import UserAvatar from "./UserAvatar"
+import ProfilePictureUpload from "./ProfilePictureUpload"
+import { setProfilePictureUrl } from "./profileUtils"
 
 const BASE = "http://localhost/ExamSphere/backend"
 
@@ -52,7 +55,7 @@ function Sidebar({ active, setActive, navigate }) {
       </nav>
       <div className="es-sidebar-bottom">
         <div className="es-user-chip">
-          <div className="es-user-avatar">{firstName[0]}</div>
+          <UserAvatar name={firstName} />
           <div style={{ minWidth: 0 }}>
             <div className="es-user-name">{firstName}</div>
             <div className="es-user-role">Student</div>
@@ -78,7 +81,21 @@ export default function Settings() {
   const [message, setMessage] = useState({ text: '', type: '' })
   const [saving, setSaving] = useState(false)
   const [errors, setErrors] = useState({})
-  const { dark, toggleDark } = useTheme()   // <-- USE THEME CONTEXT
+  const [photoUrl, setPhotoUrl] = useState('')
+  const { dark, toggleDark } = useTheme()
+
+  useEffect(() => {
+    if (!studentId) return
+    fetch(`${BASE}/student/get_student_profile.php?student_id=${studentId}`)
+      .then(r => r.json())
+      .then(d => {
+        if (d.success && d.student?.profile_picture_url) {
+          setPhotoUrl(d.student.profile_picture_url)
+          setProfilePictureUrl(d.student.profile_picture_url)
+        }
+      })
+      .catch(() => {})
+  }, [studentId])
 
   const handleChangePassword = async () => {
     const e = {}
@@ -122,11 +139,25 @@ export default function Settings() {
         <div className="es-main">
           <header className="es-header">
             <span className="es-header-title">Settings</span>
-            <div className="es-avatar">{studentName[0]}</div>
+            <UserAvatar name={studentName} className="es-avatar" />
           </header>
           <div className="es-content">
             <h1 className="es-page-title">Settings</h1>
             <p className="es-page-sub">Manage your account security and preferences.</p>
+
+            <div className="neumorph-card" style={{ maxWidth: 500, marginBottom: 20 }}>
+              <h3 style={{ fontFamily: "'Outfit', sans-serif", fontSize: 16, marginBottom: 16 }}>
+                Profile Picture
+              </h3>
+              <ProfilePictureUpload
+                role="student"
+                userId={studentId}
+                currentUrl={photoUrl}
+                initials={studentName[0]?.toUpperCase() || 'S'}
+                size={72}
+                onUploaded={(url) => setPhotoUrl(url)}
+              />
+            </div>
 
             <div className="neumorph-card" style={{ maxWidth: 500 }}>
               <h3 style={{ fontFamily: "'Outfit', sans-serif", fontSize: 16, marginBottom: 20 }}>
