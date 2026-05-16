@@ -5,7 +5,7 @@ import { Icon } from './Icons'
 
 // ── Sanitization ─────────────────────────────────────────────
 function sanitize(str) {
-  return str.replace(/[<>"'`]/g, '').trim()
+  return str.replace(/[<>"'`]/g, '')  // ← removed .trim()
 }
 
 // ── CIU Email Validation ─────────────────────────────────────
@@ -113,8 +113,8 @@ function Signup() {
 
     const role    = detectRole(form.email)
     const payload = {
-      first_name:       form.first_name,
-      last_name:        form.last_name,
+      first_name:       form.first_name.trim(),
+      last_name:        form.last_name.trim(),
       email:            form.email.toLowerCase(),
       password:         form.password,
       confirm_password: form.confirm_password,
