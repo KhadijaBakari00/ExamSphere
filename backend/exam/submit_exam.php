@@ -88,20 +88,19 @@ try {
         $selectedOptionId = (int)($ans['selected_option_id'] ?? 0);
 
         if (!$questionId) continue;
+        if (!$selectedOptionId) continue; // Skip unanswered questions when auto-submitting
 
         // Compare selected option against correct option
         $isCorrect = 0;
-        if ($selectedOptionId && isset($correctMap[$questionId])) {
-            if ($selectedOptionId === $correctMap[$questionId]['correct_option_id']) {
-                $isCorrect    = 1;
-                $earnedScore += $correctMap[$questionId]['points'];
-            }
+        if (isset($correctMap[$questionId]) && $selectedOptionId === $correctMap[$questionId]['correct_option_id']) {
+            $isCorrect    = 1;
+            $earnedScore += $correctMap[$questionId]['points'];
         }
 
         $insertAnswer->execute([
             ':submission_id'     => $submissionId,
             ':question_id'       => $questionId,
-            ':selected_option_id'=> $selectedOptionId ?: null,
+            ':selected_option_id'=> $selectedOptionId,
             ':is_correct'        => $isCorrect,
         ]);
     }
