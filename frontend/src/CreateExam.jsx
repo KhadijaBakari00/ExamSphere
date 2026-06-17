@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import './Dashboard.css'
 import { Icon } from './Icons'
+import { clearSessionPreservingOnboarding } from './profileUtils'
 
 const DIFFICULTIES  = ['easy', 'medium', 'hard']
 const BASE          = 'http://localhost/ExamSphere/backend'
@@ -56,7 +57,7 @@ function Sidebar({ activePath, navigate }) {
           </div>
         </div>
         <button className="es-nav-item logout"
-          onClick={() => { localStorage.clear(); navigate('/login') }}>
+          onClick={() => { clearSessionPreservingOnboarding(); navigate('/login') }}>
           <Icon.Logout className="es-nav-icon" /> Logout
         </button>
       </div>

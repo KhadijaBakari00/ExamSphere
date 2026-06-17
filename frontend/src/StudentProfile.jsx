@@ -2,6 +2,7 @@ import { useState, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
 import "./Dashboard.css"
 import { Icon } from "./Icons"
+import { clearSessionPreservingOnboarding } from './profileUtils'
 import UserAvatar from "./UserAvatar"
 import ProfilePictureUpload from "./ProfilePictureUpload"
 import { setProfilePictureUrl } from "./profileUtils"
@@ -60,7 +61,7 @@ function Sidebar({ active, setActive, navigate }) {
         </div>
         <button
           className="es-nav-item logout"
-          onClick={() => { localStorage.clear(); navigate("/login") }}
+          onClick={() => { clearSessionPreservingOnboarding(); navigate("/login") }}
         >
           <Icon.Logout className="es-nav-icon" /> Logout
         </button>

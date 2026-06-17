@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import './Dashboard.css'
 import { Icon } from './Icons'
-
+import { clearSessionPreservingOnboarding } from './profileUtils'
 const BASE = 'http://localhost/ExamSphere/backend'
 
 function Sidebar({ navigate }) {
@@ -41,7 +41,7 @@ function Sidebar({ navigate }) {
           </div>
         </div>
         <button className="es-nav-item logout"
-          onClick={() => { localStorage.clear(); navigate('/login') }}>
+          onClick={() => { clearSessionPreservingOnboarding(); navigate('/login') }}>
           <Icon.Logout className="es-nav-icon" /> Logout
         </button>
       </div>

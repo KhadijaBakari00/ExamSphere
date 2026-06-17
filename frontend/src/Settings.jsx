@@ -5,7 +5,7 @@ import { Icon } from "./Icons"
 import { useTheme } from './ThemeContext'
 import UserAvatar from "./UserAvatar"
 import ProfilePictureUpload from "./ProfilePictureUpload"
-import { setProfilePictureUrl } from "./profileUtils"
+import { setProfilePictureUrl, clearSessionPreservingOnboarding } from "./profileUtils"
 
 const BASE = "http://localhost/ExamSphere/backend"
 
@@ -63,7 +63,7 @@ function Sidebar({ active, setActive, navigate }) {
         </div>
         <button
           className="es-nav-item logout"
-          onClick={() => { localStorage.clear(); navigate("/login") }}
+          onClick={() => { clearSessionPreservingOnboarding(); navigate("/login") }}
         >
           <Icon.Logout className="es-nav-icon" /> Logout
         </button>

@@ -108,7 +108,7 @@ function Sidebar({ activePath, navigate }) {
         <button
           className="es-nav-item logout"
           onClick={() => {
-            localStorage.clear()
+            clearSessionPreservingOnboarding()
             navigate('/login')
           }}
         >

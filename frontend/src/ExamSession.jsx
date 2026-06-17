@@ -217,20 +217,23 @@ function FaceProctor({ videoRef, faceStatus, setFaceStatus, addViolation, onRead
         if (!videoRef.current || videoRef.current.readyState < 2) return
         try {
           const options = new fa.TinyFaceDetectorOptions({ inputSize: 160, scoreThreshold: 0.4 })
-          const result = await fa.detectSingleFace(videoRef.current, options)
+          const results = await fa.detectAllFaces(videoRef.current, options)
           if (canvasRef.current) {
             const ctx = canvasRef.current.getContext('2d')
             ctx.clearRect(0, 0, displaySize.width, displaySize.height)
-            if (result) {
-              const resized = fa.resizeResults([result], displaySize)
+            if (results && results.length) {
+              const resized = fa.resizeResults(results, displaySize)
               fa.draw.drawDetections(canvasRef.current, resized)
             }
           }
-          if (!result) {
+          if (!results || results.length === 0) {
             setFaceStatus('no_face')
             addViolation('face')
+          } else if (results.length > 1) {
+            setFaceStatus('multiple')
+            addViolation('face')
           } else {
-            const conf = result.detection.score
+            const conf = results[0].detection.score
             if (conf >= 0.8) {
               setFaceStatus('active')
             } else if (conf >= 0.4) {

@@ -1,13 +1,14 @@
 import { NavLink, useNavigate } from 'react-router-dom'
 import { Icon } from '../Icons'
 import UserAvatar from '../UserAvatar'
+import { clearSessionPreservingOnboarding } from '../profileUtils'
 
 function Adminnavbar() {
   const navigate = useNavigate()
   const firstName = localStorage.getItem('first_name') || 'Admin'
 
   const handleLogout = () => {
-    localStorage.clear()
+    clearSessionPreservingOnboarding()
     navigate('/login')
   }
 
