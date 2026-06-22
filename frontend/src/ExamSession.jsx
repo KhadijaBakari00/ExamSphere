@@ -385,6 +385,7 @@ function ExamSession() {
   const [examStarted, setExamStarted] = useState(false)
 
   const violationsRef = useRef(0)
+  const addViolationRef = useRef(null)
   const submissionId = localStorage.getItem('submission_id')
   const studentId    = localStorage.getItem('user_id')
 
@@ -444,8 +445,8 @@ function ExamSession() {
   // ── Fullscreen enforcement (mandatory) ───────────────────────
   useEffect(() => {
     const onFSChange = () => {
-      if (!document.fullscreenElement && !submitRef.current && examStarted) {
-        addViolation('fullscreen')
+      if (!document.fullscreenElement && !submitRef.current && examStarted && addViolationRef.current) {
+        addViolationRef.current('fullscreen')
       }
     }
     document.addEventListener('fullscreenchange', onFSChange)
@@ -454,8 +455,8 @@ function ExamSession() {
 
   // ── Tab / visibility detection ───────────────────────────────
   useEffect(() => {
-    const onVisChange = () => { if (document.hidden && !submitRef.current && examStarted) addViolation('tab') }
-    const onBlur = () => { if (!submitRef.current && examStarted) addViolation('blur') }
+    const onVisChange = () => { if (document.hidden && !submitRef.current && examStarted && addViolationRef.current) addViolationRef.current('tab') }
+    const onBlur = () => { if (!submitRef.current && examStarted && addViolationRef.current) addViolationRef.current('blur') }
     document.addEventListener('visibilitychange', onVisChange)
     window.addEventListener('blur', onBlur)
     return () => {
@@ -466,14 +467,14 @@ function ExamSession() {
 
   // ── Block copy / paste / right-click / keyboard shortcuts ────
   useEffect(() => {
-    const blockCopy = (e) => { e.preventDefault(); addViolation('copy') }
+    const blockCopy = (e) => { e.preventDefault(); if (addViolationRef.current) addViolationRef.current('copy') }
     const blockContext = (e) => e.preventDefault()
     const blockKeys = (e) => {
       if (e.key === 'F12' ||
           (e.ctrlKey && e.shiftKey && ['I','J','C'].includes(e.key.toUpperCase())) ||
           (e.ctrlKey && ['U','C','V','A'].includes(e.key.toUpperCase()))) {
         e.preventDefault()
-        addViolation('copy')
+        if (addViolationRef.current) addViolationRef.current('copy')
       }
     }
     document.addEventListener('copy', blockCopy)
@@ -491,8 +492,8 @@ function ExamSession() {
   // DevTools detection
   useEffect(() => {
     const checkDevTools = () => {
-      if ((window.outerWidth - window.innerWidth > 160 || window.outerHeight - window.innerHeight > 160) && examStarted) {
-        addViolation('devtools')
+      if ((window.outerWidth - window.innerWidth > 160 || window.outerHeight - window.innerHeight > 160) && examStarted && addViolationRef.current) {
+        addViolationRef.current('devtools')
       }
     }
     const id = setInterval(checkDevTools, 2000)
@@ -518,6 +519,11 @@ function ExamSession() {
       setTimeout(() => { handleSubmit(true) }, 2000)
     }
   }, [submissionId, studentId, examId, lockedOut, examStarted])
+
+  // Update ref with latest addViolation
+  useEffect(() => {
+    addViolationRef.current = addViolation
+  }, [addViolation])
 
   const dismissWarning = async () => {
     if (warningType === 'fullscreen') {
