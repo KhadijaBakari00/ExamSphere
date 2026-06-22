@@ -403,6 +403,15 @@ function ExamSession() {
     }
     
     requestEarlyFS()
+    
+    // Cleanup: exit fullscreen when component unmounts (exam completed/navigated away)
+    return () => {
+      try {
+        if (document.fullscreenElement) {
+          document.exitFullscreen().catch(() => {})
+        }
+      } catch (err) {}
+    }
   }, [])
 
   // ── Fetch exam data + shuffle options client‑side ────────────
@@ -448,19 +457,16 @@ function ExamSession() {
 
   const handleCameraReady = useCallback(() => {
     setExamStarted(true)
-    // Enforce fullscreen immediately
-    const requestFS = async () => {
-      try { 
-        if (!document.fullscreenElement) {
-          await document.documentElement.requestFullscreen({ navigationUI: 'hide' })
-        }
-      } catch (err) {
-        console.warn('Fullscreen request failed:', err)
-        // Retry after 500ms
-        setTimeout(requestFS, 500)
+    // Enforce fullscreen immediately (one-time attempt)
+    try { 
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(err => {
+          console.warn('Initial fullscreen request failed:', err)
+        })
       }
+    } catch (err) {
+      console.warn('Fullscreen request failed:', err)
     }
-    requestFS()
   }, [])
 
   // ── Fullscreen enforcement (mandatory) ───────────────────────
@@ -471,29 +477,40 @@ function ExamSession() {
         if (addViolationRef.current) {
           addViolationRef.current('fullscreen')
         }
+        
+        // IMMEDIATELY re-enter fullscreen (don't wait for modal dismiss)
+        setTimeout(() => {
+          if (!document.fullscreenElement && !submitRef.current) {
+            try {
+              document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {})
+            } catch (err) {
+              console.warn('Failed to re-enter fullscreen:', err)
+            }
+          }
+        }, 100) // 100ms delay to allow event to fully process
       }
     }
     document.addEventListener('fullscreenchange', onFSChange)
     return () => document.removeEventListener('fullscreenchange', onFSChange)
   }, [examStarted])
 
-  // ── Continuous fullscreen enforcement every 2 seconds ────────────
+  // ── Continuous fullscreen enforcement every 1 second ──────────
   useEffect(() => {
     if (!examStarted || submitRef.current) return
     
     const enforceFS = setInterval(() => {
-      // Only re-enter if no warning is showing (student dismissed or is waiting)
-      if (!document.fullscreenElement && !warningType) {
+      // If not in fullscreen and exam is still running, re-enter immediately
+      if (!document.fullscreenElement && !submitRef.current && examStarted) {
         try {
           document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {})
         } catch (err) {
           console.warn('Fullscreen enforcement failed:', err)
         }
       }
-    }, 2000)
+    }, 1000) // Every 1 second instead of 2
     
     return () => clearInterval(enforceFS)
-  }, [examStarted, warningType])
+  }, [examStarted])
 
   // ── Tab / visibility detection ───────────────────────────────
   useEffect(() => {
@@ -568,14 +585,7 @@ function ExamSession() {
   }, [addViolation])
 
   const dismissWarning = async () => {
-    // Re-enter fullscreen after warning is dismissed
-    if (warningType === 'fullscreen') {
-      try { 
-        await document.documentElement.requestFullscreen({ navigationUI: 'hide' }) 
-      } catch (err) {
-        console.warn('Failed to re-enter fullscreen:', err)
-      }
-    }
+    // Just dismiss the warning - fullscreen will re-enter automatically via fullscreenchange handler
     setWarningType(null)
   }
 
