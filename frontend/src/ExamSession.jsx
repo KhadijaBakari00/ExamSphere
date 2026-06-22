@@ -450,7 +450,7 @@ function ExamSession() {
     }
     document.addEventListener('fullscreenchange', onFSChange)
     return () => document.removeEventListener('fullscreenchange', onFSChange)
-  }, [examStarted, addViolation])
+  }, [examStarted])
 
   // ── Tab / visibility detection ───────────────────────────────
   useEffect(() => {
@@ -462,7 +462,7 @@ function ExamSession() {
       document.removeEventListener('visibilitychange', onVisChange)
       window.removeEventListener('blur', onBlur)
     }
-  }, [examStarted, addViolation])
+  }, [examStarted])
 
   // ── Block copy / paste / right-click / keyboard shortcuts ────
   useEffect(() => {
@@ -486,7 +486,7 @@ function ExamSession() {
       document.removeEventListener('contextmenu', blockContext)
       document.removeEventListener('keydown', blockKeys)
     }
-  }, [addViolation])
+  }, [])
 
   // DevTools detection
   useEffect(() => {
@@ -497,7 +497,7 @@ function ExamSession() {
     }
     const id = setInterval(checkDevTools, 2000)
     return () => clearInterval(id)
-  }, [examStarted, addViolation])
+  }, [examStarted])
 
   // Violation handler
   const addViolation = useCallback((type) => {
