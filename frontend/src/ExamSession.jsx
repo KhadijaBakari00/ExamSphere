@@ -467,15 +467,9 @@ function ExamSession() {
   useEffect(() => {
     const onFSChange = () => {
       if (!document.fullscreenElement && !submitRef.current && examStarted) {
-        // Log violation
+        // Log violation - this will trigger the warning modal with cooldown
         if (addViolationRef.current) {
           addViolationRef.current('fullscreen')
-        }
-        // Immediately re-enter fullscreen to prevent exit
-        try {
-          document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {})
-        } catch (err) {
-          console.warn('Failed to re-enter fullscreen:', err)
         }
       }
     }
@@ -483,24 +477,23 @@ function ExamSession() {
     return () => document.removeEventListener('fullscreenchange', onFSChange)
   }, [examStarted])
 
-  // ── Aggressive fullscreen enforcement every 2 seconds ───────────────
+  // ── Continuous fullscreen enforcement every 2 seconds ────────────
   useEffect(() => {
     if (!examStarted || submitRef.current) return
     
     const enforceFS = setInterval(() => {
-      if (!document.fullscreenElement) {
+      // Only re-enter if no warning is showing (student dismissed or is waiting)
+      if (!document.fullscreenElement && !warningType) {
         try {
-          document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(err => {
-            console.warn('Fullscreen enforcement failed:', err)
-          })
+          document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {})
         } catch (err) {
-          console.warn('Failed to enforce fullscreen:', err)
+          console.warn('Fullscreen enforcement failed:', err)
         }
       }
     }, 2000)
     
     return () => clearInterval(enforceFS)
-  }, [examStarted])
+  }, [examStarted, warningType])
 
   // ── Tab / visibility detection ───────────────────────────────
   useEffect(() => {
@@ -575,8 +568,13 @@ function ExamSession() {
   }, [addViolation])
 
   const dismissWarning = async () => {
+    // Re-enter fullscreen after warning is dismissed
     if (warningType === 'fullscreen') {
-      try { await document.documentElement.requestFullscreen() } catch {}
+      try { 
+        await document.documentElement.requestFullscreen({ navigationUI: 'hide' }) 
+      } catch (err) {
+        console.warn('Failed to re-enter fullscreen:', err)
+      }
     }
     setWarningType(null)
   }
@@ -693,6 +691,16 @@ function ExamSession() {
         submissionId={submissionId}
         examDuration={exam?.duration_minutes || 30}
       />
+
+      {/* Violation Warning Overlay */}
+      {warningType && (
+        <ViolationWarning
+          type={warningType}
+          violations={violations}
+          max={MAX_VIOLATIONS}
+          onDismiss={dismissWarning}
+        />
+      )}
 
       {/* Wait for camera & face detection to start exam */}
       {!examStarted ? (
