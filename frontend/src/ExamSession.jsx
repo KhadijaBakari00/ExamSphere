@@ -445,8 +445,17 @@ function ExamSession() {
   // ── Fullscreen enforcement (mandatory) ───────────────────────
   useEffect(() => {
     const onFSChange = () => {
-      if (!document.fullscreenElement && !submitRef.current && examStarted && addViolationRef.current) {
-        addViolationRef.current('fullscreen')
+      if (!document.fullscreenElement && !submitRef.current && examStarted) {
+        // Log violation
+        if (addViolationRef.current) {
+          addViolationRef.current('fullscreen')
+        }
+        // Immediately re-enter fullscreen to prevent exit
+        try {
+          document.documentElement.requestFullscreen().catch(() => {})
+        } catch (err) {
+          console.warn('Failed to re-enter fullscreen:', err)
+        }
       }
     }
     document.addEventListener('fullscreenchange', onFSChange)
