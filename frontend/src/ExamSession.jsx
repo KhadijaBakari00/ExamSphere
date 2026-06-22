@@ -389,6 +389,22 @@ function ExamSession() {
   const submissionId = localStorage.getItem('submission_id')
   const studentId    = localStorage.getItem('user_id')
 
+  // ── Early fullscreen request (before exam starts) ─────────────
+  useEffect(() => {
+    // Request fullscreen as soon as component mounts
+    const requestEarlyFS = async () => {
+      try {
+        if (!document.fullscreenElement) {
+          await document.documentElement.requestFullscreen({ navigationUI: 'hide' })
+        }
+      } catch (err) {
+        console.warn('Early fullscreen request failed (normal):', err.message)
+      }
+    }
+    
+    requestEarlyFS()
+  }, [])
+
   // ── Fetch exam data + shuffle options client‑side ────────────
   useEffect(() => {
     const url = `${BASE}/exam/get_exam.php?exam_id=${examId}&include_questions=1` +
@@ -433,13 +449,18 @@ function ExamSession() {
   const handleCameraReady = useCallback(() => {
     setExamStarted(true)
     // Enforce fullscreen immediately
-    try { 
-      if (!document.fullscreenElement) {
-        document.documentElement.requestFullscreen() 
+    const requestFS = async () => {
+      try { 
+        if (!document.fullscreenElement) {
+          await document.documentElement.requestFullscreen({ navigationUI: 'hide' })
+        }
+      } catch (err) {
+        console.warn('Fullscreen request failed:', err)
+        // Retry after 500ms
+        setTimeout(requestFS, 500)
       }
-    } catch (err) {
-      console.warn('Fullscreen request failed:', err)
     }
+    requestFS()
   }, [])
 
   // ── Fullscreen enforcement (mandatory) ───────────────────────
@@ -452,7 +473,7 @@ function ExamSession() {
         }
         // Immediately re-enter fullscreen to prevent exit
         try {
-          document.documentElement.requestFullscreen().catch(() => {})
+          document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {})
         } catch (err) {
           console.warn('Failed to re-enter fullscreen:', err)
         }
@@ -460,6 +481,25 @@ function ExamSession() {
     }
     document.addEventListener('fullscreenchange', onFSChange)
     return () => document.removeEventListener('fullscreenchange', onFSChange)
+  }, [examStarted])
+
+  // ── Aggressive fullscreen enforcement every 2 seconds ───────────────
+  useEffect(() => {
+    if (!examStarted || submitRef.current) return
+    
+    const enforceFS = setInterval(() => {
+      if (!document.fullscreenElement) {
+        try {
+          document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(err => {
+            console.warn('Fullscreen enforcement failed:', err)
+          })
+        } catch (err) {
+          console.warn('Failed to enforce fullscreen:', err)
+        }
+      }
+    }, 2000)
+    
+    return () => clearInterval(enforceFS)
   }, [examStarted])
 
   // ── Tab / visibility detection ───────────────────────────────
